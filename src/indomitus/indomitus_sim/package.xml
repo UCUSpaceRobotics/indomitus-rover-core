@@ -16,6 +16,9 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>
 
+  <!-- sim.launch.py spawns these robots (dependencies go one way: indomitus_sim -> *_sim) -->
+  <exec_depend>rover_sim</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
     <!-- ros_gz_sim's gz_sim.launch.py adds this to GZ_SIM_RESOURCE_PATH, so worlds

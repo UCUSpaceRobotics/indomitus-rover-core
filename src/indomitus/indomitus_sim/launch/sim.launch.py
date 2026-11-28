@@ -1,4 +1,10 @@
-"""The simulation's entry point: Gazebo + a world. Robots are spawned into it by their own *_sim packages."""
+"""The single entry point of the simulation: Gazebo + a world + the selected robots.
+
+Robots are spawned by their own *_sim packages. Hardware stand-in only - the software
+runs with the same launch files as on the rover:
+    ros2 launch rover_bringup rover.launch.py use_sim:=true
+    ros2 launch rover_bringup navigation.launch.py use_sim_time:=true   # needs sensors:=true
+"""
 import os
 import shutil
 import tempfile
@@ -8,10 +14,12 @@ from launch import LaunchDescription
 from launch.actions import (
     AppendEnvironmentVariable,
     DeclareLaunchArgument,
+    GroupAction,
     IncludeLaunchDescription,
     OpaqueFunction,
     RegisterEventHandler,
 )
+from launch.conditions import IfCondition
 from launch.event_handlers import OnShutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -89,6 +97,14 @@ def setup_environment() -> list:
         os.environ["__NV_PRIME_RENDER_OFFLOAD"] = "1"
         os.environ["__GLX_VENDOR_LIBRARY_NAME"] = "nvidia"
         os.environ["__EGL_VENDOR_LIBRARY_FILENAMES"] = nvidia_egl_path
+
+
+def _include(package: str, launch_file: str, launch_arguments: dict) -> IncludeLaunchDescription:
+    return IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(get_package_share_directory(package), "launch", launch_file)),
+        launch_arguments=launch_arguments.items(),
+    )
 
 
 def make_gazebo_launch(sim_share: str) -> IncludeLaunchDescription:
@@ -226,6 +242,10 @@ def generate_launch_description() -> LaunchDescription:
             choices=SUPPORTED_MAP_RESOLUTIONS,
             description=f"Options: {SUPPORTED_MAP_RESOLUTIONS}. Dynamically applies ONLY to: mars_yard (2025). Ignored for 2026 or other worlds."
         ),
+        DeclareLaunchArgument("rover", default_value="true", choices=["true", "false"],
+                              description="Spawn the rover (rover_sim spawn.launch.py)."),
+        DeclareLaunchArgument("sensors", default_value="false", choices=["true", "false"],
+                              description="Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation)."),
 
         # share/indomitus_sim/models itself comes from the package.xml export
         AppendEnvironmentVariable(name="GZ_SIM_RESOURCE_PATH", value=LAUNCH_TMP_DIR),
@@ -237,6 +257,11 @@ def generate_launch_description() -> LaunchDescription:
         ),
 
         make_gazebo_launch(sim_share),
+
+        # Scoped, so the spawn file's arguments don't leak into the ones above
+        GroupAction([
+            _include("rover_sim", "spawn.launch.py", {"sensors": LaunchConfiguration("sensors")}),
+        ], condition=IfCondition(LaunchConfiguration("rover"))),
 
         # Trigger folder cleanup safely upon launch termination
         RegisterEventHandler(OnShutdown(on_shutdown=[OpaqueFunction(function=cleanup_tmp_dir)])),

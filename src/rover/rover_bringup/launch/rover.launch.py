@@ -25,7 +25,7 @@ def generate_launch_description():
     use_sim_arg = DeclareLaunchArgument(
         'use_sim', default_value='false',
         description='Software stack only, against an already-running '
-                    'rover_sim/sim_gz.launch.py: the sim owns robot_state_publisher '
+                    'indomitus_sim/sim.launch.py: the sim owns robot_state_publisher '
                     'and the controller_manager, and the hardware-only nodes are skipped',
     )
     use_sim_val = LaunchConfiguration('use_sim')
@@ -53,7 +53,7 @@ def generate_launch_description():
     ]))
 
     # Hardware starts swerve inactive until drive_manager powers the drive. The
-    # sim's diff_bar_effort_controller is spawned by sim_gz.launch.py, not here.
+    # sim's diff_bar_effort_controller is spawned by rover_sim spawn.launch.py, not here.
     controllers_yaml = IfElseSubstitution(
         use_sim_val,
         if_value=os.path.join(rover_bringup_share, 'config', 'controllers_sim.yaml'),
