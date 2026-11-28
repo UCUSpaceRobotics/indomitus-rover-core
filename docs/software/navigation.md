@@ -26,16 +26,18 @@ ros2 launch rover_bringup navigation.launch.py
 
 ## 3. Simulation (Gazebo)
 
-Separate from the above — no hardware needed. Spawns the rover in Gazebo with simulated LiDAR + depth camera, then starts SLAM/Nav2 against that simulated data:
+No hardware needed — Gazebo stands in for the rover (with simulated LiDAR + depth camera), and the same launch files run against it:
 
 ```bash
-# terminal 1
-ros2 launch rover_sim sim_gz_nav2.launch.py world_name:=mars_yard
+# terminal 1 - Gazebo, world and rover with simulated sensors
+ros2 launch indomitus_sim sim.launch.py sensors:=true
 # terminal 2 - controllers, EKF, twist_mux (Nav2's cmd_vel_nav goes through it)
 ros2 launch rover_bringup rover.launch.py use_sim:=true
+# terminal 3 - scan filter, SLAM, Nav2
+ros2 launch rover_bringup navigation.launch.py use_sim_time:=true
 ```
 
-Other `world_name` option: `nav2_test_world`. Also accepts `map_year`, `map_resolution`, `model_name`, `spawn_x`/`spawn_y`/`spawn_z`, and the same `scan_filter_params_file`/`nav2_params_file`/`slam_params_file` overrides as real navigation. Unlike `navigation.launch.py`, it doesn't wait on real sensor topics — it starts the scan filter, SLAM, and Nav2 (all with `use_sim_time:=true`) after a fixed 10s delay for the simulated robot to spawn.
+Or `rover-mission start nav-sim`. `sim.launch.py` also accepts `world:=nav2_test_world`, `map_year`, `map_resolution` (see the `indomitus_sim` README). With `use_sim_time:=true`, `navigation.launch.py` uses the sim clock, skips the RPLIDAR driver (Gazebo publishes the scan) and waits only for `/zed2i/points` (Gazebo has no visual odometry; the sim EKF fuses wheel odometry only). Navigation can be restarted without restarting Gazebo.
 
 ## 4. What gets launched
 
@@ -47,7 +49,7 @@ Other `world_name` option: `nav2_test_world`. Also accepts `map_year`, `map_reso
 
 1. **RPLIDAR driver** (`sllidar_node`, auto-respawns on disconnect) + **scan filter chain** → publishes `/rplidar/scan_filtered`.
 2. Waits until `/rplidar/scan_filtered` is actually publishing.
-3. Waits until `/zed2i/points` and `/zed2i/odom` are actually publishing.
+3. Waits until `/zed2i/points` and `/zed2i/odom` are actually publishing (`/zed2i/points` only with `use_sim_time:=true`; the RPLIDAR driver of step 1 is then skipped too).
 4. Once both are confirmed live, starts:
    * **SLAM** (`slam_toolbox`, async) — publishes `map -> odom` TF.
    * **Nav2** (`planner_server`, `controller_server`, `bt_navigator`, `behavior_server`, `waypoint_follower`, `lifecycle_manager`) — publishes velocity commands to `cmd_vel_nav`, routed into `/cmd_vel` by `twist_mux` (priority 50). The onboard joystick at priority 100 can always override it; the **ground station at priority 10 cannot** — during an autonomy run the gamepad is the only manual override. See the header of `rover_drive/config/twist_mux.yaml` for why, and what has to change on the ground station side first.

@@ -1,6 +1,16 @@
 # INDOMITUS SIM
 
-Gazebo worlds and environment models shared by all simulations (rover, arm). Robots are spawned into a running world by their own `*_sim` packages.
+Gazebo worlds and environment models shared by all simulations (rover, arm), and the single entry point that starts the simulation. Robots are spawned into a running world by their own `*_sim` packages.
+
+The simulation is only a digital twin of the hardware: the software runs with the same launch files as on the rover.
+
+```bash
+ros2 launch indomitus_sim sim.launch.py sensors:=true                 # Gazebo + world + rover
+ros2 launch rover_bringup rover.launch.py use_sim:=true                # rover software
+ros2 launch rover_bringup navigation.launch.py use_sim_time:=true      # navigation (optional)
+```
+
+Or as a mission: `rover-mission start drive-sim` / `nav-sim`. Restarting the software doesn't restart Gazebo.
 
 Desktop-only: pulled in by `indomitus_desktop`, never by `indomitus_robot`, and excluded from rover deploys, so Gazebo never reaches the rover image.
 
@@ -38,17 +48,20 @@ git lfs pull
 
 ## `sim.launch.py`
 
-Gazebo + world only - no robots, bridges or controllers.
+Gazebo + a world + the selected robots - dependencies go one way only: `indomitus_sim` → `rover_sim`. With `rover:=false`, Gazebo and the world only.
 
 | Argument | Default | Description |
 |---|---|---|
 | `world` | `mars_yard` | Any `worlds/<name>.sdf`: `mars_yard`, `nav2_test_world`. |
 | `map_year` | `2026` | `mars_yard` map year: `2025`, `2026`. |
 | `map_resolution` | `high` | `mars_yard` (2025) mesh resolution: `low`, `medium`, `high`. Ignored for 2026/other worlds. |
+| `rover` | `true` | Spawn the rover (`rover_sim spawn.launch.py`). |
+| `sensors` | `false` | Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation). |
 
 **Example:**
 
 ```bash
-ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world
+ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world sensors:=true
 ros2 launch indomitus_sim sim.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
+ros2 launch indomitus_sim sim.launch.py rover:=false                  # world only
 ```

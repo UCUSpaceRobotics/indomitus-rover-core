@@ -66,7 +66,7 @@ Loaded as plugins via `rover_bringup/config/controllers.yaml` (real hardware) or
 Main launch and configuration package for the real rover.
 
 **Launch files:**
-- `rover.launch.py` — top-level bringup; `use_sim:=true` runs only the software stack (controllers, EKF, `twist_mux`, `drive_manager`) against a running `rover_sim/sim_gz.launch.py`, skipping hardware nodes and `robot_state_publisher`. Otherwise real hardware: composes `indomitus_can`'s `can.launch.py`, `rover_description`'s `robot_state_publisher.launch.py`, `rover_controller`'s `control.launch.py`, `rover_drive`'s `twist_mux.launch.py` and `drive_manager.launch.py`, plus includes from `rover_peripherals` and `rover_localization`. No cameras - see `cameras.launch.py`
+- `rover.launch.py` — top-level bringup; `use_sim:=true` runs only the software stack (controllers, EKF, `twist_mux`, `drive_manager`) against a running `indomitus_sim/sim.launch.py`, skipping hardware nodes and `robot_state_publisher`. Otherwise real hardware: composes `indomitus_can`'s `can.launch.py`, `rover_description`'s `robot_state_publisher.launch.py`, `rover_controller`'s `control.launch.py`, `rover_drive`'s `twist_mux.launch.py` and `drive_manager.launch.py`, plus includes from `rover_peripherals` and `rover_localization`. No cameras - see `cameras.launch.py`
 - `cameras.launch.py` — `rover_cameras`' `cameras.launch.py` (`use_cameras`, `cameras`) + `rover_sensors`' `zed2i.launch.py` via `zed2i_mode` (`rgb`/`nav`/`record`/unset — unset skips the ZED). Separate from `rover.launch.py` so cameras restart without stopping drive
 
 **Config:**
@@ -90,7 +90,7 @@ URDF/xacro robot description files and 3D meshes. Sim/real-agnostic — differen
 - `camera.xacro` — camera link/sensor definition
 
 **Launch files:**
-- `launch/robot_state_publisher.launch.py` — shared `robot_state_publisher` launch, parameterized by `xacro_file`, `xacro_args`, and `use_sim_time`; used by both `rover_bringup/rover.launch.py` and `rover_sim/sim_gz.launch.py`
+- `launch/robot_state_publisher.launch.py` — shared `robot_state_publisher` launch, parameterized by `xacro_file`, `xacro_args`, and `use_sim_time`; used by both `rover_bringup/rover.launch.py` and `rover_sim/spawn.launch.py`
 
 **Meshes:** suspension components (`rocker`, `wheel`, `wheel_mount`, `central_axii`), plus arm, navigation, and science subfolders.
 
@@ -163,7 +163,7 @@ State estimation.
 Gazebo itself and the shared environment: worlds and environment models used by all simulations. Robots are spawned into a running world by their own `*_sim` packages (below). Desktop only — in `indomitus_desktop`, never in `indomitus_robot`, and excluded from rover deploys.
 
 **Launch files:**
-- `launch/sim.launch.py` — Gazebo + a world only, no robots: `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
+- `launch/sim.launch.py` — the single entry point: Gazebo + a world + the selected robots. `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`; `rover:=true` → `rover_sim/spawn.launch.py` (`sensors:=` forwarded), `rover:=false` for the world only. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
 
 **Worlds:**
 - `worlds/mars_yard.sdf` — Mars yard terrain; its `model://mars_yard` is generated at launch from the chosen map year/resolution
@@ -173,10 +173,10 @@ Gazebo itself and the shared environment: worlds and environment models used by 
 - `models/mars_yard_2025` (`low`/`medium`/`high` resolution), `models/mars_yard_2026` — terrain meshes, tracked with Git LFS. `models/` is exported to `GZ_SIM_RESOURCE_PATH` via `package.xml`, so worlds reference them as `model://<name>`
 
 ### 9.1 `rover_sim` (C++)
-Rover-specific simulation: spawns the rover into an `indomitus_sim` world.
+Rover-specific simulation: spawns the rover into a running Gazebo (started by `indomitus_sim`).
 
 **Launch files:**
-- `launch/sim_gz.launch.py` — simulation only; includes `indomitus_sim/sim.launch.py` (`world_name` → `world`), includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
+- `launch/spawn.launch.py` — spawns the rover into an already-running Gazebo (no world, no fixed delay): includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity; `sensors:=true` simulates the LiDAR scan and ZED2i depth. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
 
 **Config:**
 - `config/bridge_gz.yaml` — template for `ros_gz_bridge` topic mappings (rendered per-world/model at launch time)
