@@ -31,6 +31,9 @@
   <exec_depend>rover_drive</exec_depend>
   <exec_depend>rover_description</exec_depend>
   <exec_depend>rover_localization</exec_depend>
+
+  <!-- Gazebo, worlds and maps (Runtime only) -->
+  <exec_depend>indomitus_sim</exec_depend>
   
   <!-- Simulation tools (Runtime only) -->
   <exec_depend>ros_gz_sim</exec_depend>

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>indomitus_sim</name>
+  <version>0.0.0</version>
+  <description>
+    Gazebo worlds and environment models shared by all Indomitus simulations
+    (rover, arm). Desktop-only: never a dependency of indomitus_robot.
+  </description>
+  <maintainer email="indomitus@ucu.edu.ua">UCUSpaceRobotics</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <!-- ros_gz_sim's gz_sim.launch.py adds this to GZ_SIM_RESOURCE_PATH, so worlds
+         resolve model://<name> against share/indomitus_sim/models -->
+    <gazebo_ros gazebo_model_path="${prefix}/models"/>
+  </export>
+</package>

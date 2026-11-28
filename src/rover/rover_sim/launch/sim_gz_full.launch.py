@@ -37,9 +37,9 @@ def generate_rover_bridge_config(context, rover_sim_share: str) -> list[Node]:
     )]
 
 
-def make_gazebo_launch(rover_sim_share: str) -> IncludeLaunchDescription:
+def make_gazebo_launch(sim_share: str) -> IncludeLaunchDescription:
     world_file = PathJoinSubstitution([
-        rover_sim_share, 'worlds', LaunchConfiguration('world_name')
+        sim_share, 'worlds', LaunchConfiguration('world_name')
     ])
     source = PythonLaunchDescriptionSource(
         os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')
@@ -177,7 +177,7 @@ def generate_launch_description() -> LaunchDescription:
 
         SetEnvironmentVariable(name='GZ_SIM_RESOURCE_PATH', value=gz_resource_path),
 
-        make_gazebo_launch(rover_sim_share),
+        make_gazebo_launch(get_package_share_directory('indomitus_sim')),
 
         # Rover + arm as ONE combined robot_description: mount_arm bolts the
         # indomitus_arm macro onto main_body_link, and standalone_gz_plugin:=false

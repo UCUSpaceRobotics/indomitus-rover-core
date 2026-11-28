@@ -20,7 +20,6 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
     EnvironmentVariable,
     LaunchConfiguration,
-    PathJoinSubstitution,
     IfElseSubstitution,
     NotEqualsSubstitution,
 )
@@ -33,9 +32,6 @@ DIFF_BAR_CONTROLLER = "diff_bar_effort_controller"
 # List of available worlds.
 SUPPORTED_WORLDS = ["mars_yard", "nav2_test_world"]
 
-# List of worlds that utilize the dynamic resolution map loading feature.
-SUPPORTED_RESOLUTION_WORLDS = ["mars_yard"]
-
 # List of available mars_yard map years.
 SUPPORTED_MAP_YEARS = ["2025", "2026"]
 
@@ -46,72 +42,6 @@ SUPPORTED_MAP_RESOLUTIONS = ["low", "medium", "high"]
 DEFAULT_SPAWN_X = 0.0
 DEFAULT_SPAWN_Y = 0.0
 DEFAULT_SPAWN_Z = 0.5
-
-# Mesh/material extensions tracked via Git LFS that must be resolved before simulation can start.
-LFS_TRACKED_EXTENSIONS = (".obj",)
-
-
-def _is_unresolved_lfs_pointer(path: str) -> bool:
-    """An unpulled LFS file checks out as a small text pointer instead of the real binary."""
-    try:
-        with open(path, "rb") as f:
-            head = f.read(200)
-    except OSError:
-        return False
-    return head.startswith(b"version https://git-lfs.github.com/spec/v1")
-
-
-def check_git_lfs(rover_sim_share: str) -> None:
-    """Fails fast with actionable instructions if the Git LFS mesh assets weren't pulled."""
-    unresolved_files = []
-    models_dir = os.path.join(rover_sim_share, "models")
-    if os.path.isdir(models_dir):
-        for root, _, files in os.walk(models_dir):
-            for name in files:
-                if name.lower().endswith(LFS_TRACKED_EXTENSIONS):
-                    full_path = os.path.join(root, name)
-                    if _is_unresolved_lfs_pointer(full_path):
-                        unresolved_files.append(full_path)
-
-    if not unresolved_files:
-        return
-
-    lines = [
-        "", "=" * 70,
-        "Simulation mesh assets are missing (Git LFS pointers were not resolved):",
-    ]
-    lines.extend(f"    {path}" for path in unresolved_files)
-    lines += [
-        "",
-        "Fix it by running, from the root of your indomitus-rover-core clone:",
-        "  sudo apt update && sudo apt install git-lfs   # or: brew install git-lfs (macOS)",
-        "  git lfs install",
-        "  git lfs pull",
-        "",
-        "See the 'Git LFS' section in src/rover/rover_sim/README.md for details.",
-        "=" * 70,
-    ]
-    raise RuntimeError("\n".join(lines))
-
-
-def setup_environment() -> list:
-    """Auto-detects host OS graphics and network issues, applying fixes instantly to the Python environment."""
-
-    # IPC / Networking Fix (Forces local ZeroMQ. Prevents GUI black screen & spawner deaf loops)
-    os.environ["GZ_IP"] = "127.0.0.1"
-    os.environ["IGN_IP"] = "127.0.0.1"
-
-    # Wayland GUI Crash Workaround (Forces X11 backend for Qt)
-    if os.environ.get("XDG_SESSION_TYPE", "") == "wayland" or os.environ.get("WAYLAND_DISPLAY"):
-        os.environ["QT_QPA_PLATFORM"] = "xcb"
-
-    # Nvidia Optimus & EGL Deadlock Workaround (Prevents EGL dri2 crash)
-    nvidia_egl_path = "/usr/share/glvnd/egl_vendor.d/10_nvidia.json"
-    if os.path.exists(nvidia_egl_path):
-        os.environ["__NV_PRIME_RENDER_OFFLOAD"] = "1"
-        os.environ["__GLX_VENDOR_LIBRARY_NAME"] = "nvidia"
-        os.environ["__EGL_VENDOR_LIBRARY_FILENAMES"] = nvidia_egl_path
-
 
 def generate_bridge_and_rsp(context, rover_sim_share: str, rover_description_share: str, controllers_yaml_path: str, launch_tmp_dir: str, world_name_sub, model_name_sub, extra_xacro_args_sub) -> list:
     """Dynamically handles configuration switching for the bridge and robot description."""
@@ -152,21 +82,6 @@ def generate_bridge_and_rsp(context, rover_sim_share: str, rover_description_sha
     return [bridge_node, rsp_launch]
 
 
-def make_gazebo_launch(rover_sim_share: str, world_name_sub) -> IncludeLaunchDescription:
-    """Abstracts Gazebo startup through the official ros_gz_sim package."""
-    world_file = PathJoinSubstitution([
-        rover_sim_share, "worlds", world_name_sub
-    ])
-
-    source = PythonLaunchDescriptionSource(
-        os.path.join(get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py")
-    )
-    return IncludeLaunchDescription(source, launch_arguments={
-        "gz_args": ["-r ", world_file, ".sdf"],
-        "on_exit_shutdown": "True",
-    }.items())
-
-
 def make_diff_bar_spawner(controllers_yaml_path: str) -> Node:
     """The diff bar is real hardware's passive mechanism, so it belongs to the sim,
     not to the software stack: it lives as long as Gazebo does."""
@@ -194,97 +109,10 @@ def make_spawn_node(model_name_sub, spawn_x_sub, spawn_y_sub, spawn_z_sub) -> No
     )
 
 
-def setup_dynamic_map(context, rover_sim_share: str, launch_tmp_dir: str, world_name_sub, map_resolution_sub, map_year_sub) -> list:
-    world = world_name_sub.perform(context)
-
-    # Only run the dynamic map generation if we are using the mars yard world
-    if world not in SUPPORTED_RESOLUTION_WORLDS:
-        return []
-
-    resolution = map_resolution_sub.perform(context)
-    year = map_year_sub.perform(context)
-
-    tmp_model_dir = os.path.join(launch_tmp_dir, "mars_yard")
-    tmp_meshes_dir = os.path.join(tmp_model_dir, "meshes")
-    os.makedirs(tmp_meshes_dir, exist_ok=True)
-
-    if year == "2025":
-        source_meshes_dir = os.path.join(rover_sim_share, "models", "mars_yard_2025", "meshes")
-        selected_obj = os.path.join(source_meshes_dir, f"mars_yard_2025_{resolution}_resolution.obj")
-        target_obj = os.path.join(tmp_meshes_dir, "mars_yard.obj")
-
-        if os.path.exists(selected_obj):
-            shutil.copy(selected_obj, target_obj)
-        else:
-            raise RuntimeError(f"Resolution file not found: {selected_obj}")
-    elif year == "2026":
-        # Resolution argument is explicitly ignored for 2026 map
-        source_meshes_dir = os.path.join(rover_sim_share, "models", "mars_yard_2026", "meshes")
-        source_obj = os.path.join(source_meshes_dir, "mars_yard_2026.obj")
-
-        target_obj = os.path.join(tmp_meshes_dir, "mars_yard.obj")
-
-        if os.path.exists(source_obj):
-            shutil.copy(source_obj, target_obj)
-        else:
-            raise RuntimeError(f"2026 Mesh file not found: {source_obj}")
-    else:
-        raise ValueError(f"Unknown map_year: {year}")
-
-    sdf_content = """<?xml version="1.0" ?>
-<sdf version="1.6">
-  <model name="mars_yard">
-    <static>true</static>
-    <link name="map_link">
-      <collision name="collision">
-        <geometry>
-          <mesh>
-            <uri>model://mars_yard/meshes/mars_yard.obj</uri>
-          </mesh>
-        </geometry>
-      </collision>
-      <visual name="visual">
-        <cast_shadows>false</cast_shadows>
-        <geometry>
-          <mesh>
-            <uri>model://mars_yard/meshes/mars_yard.obj</uri>
-          </mesh>
-        </geometry>
-        <material>
-          <ambient>0.6 0.3 0.1 1</ambient>
-          <diffuse>0.7 0.35 0.15 1</diffuse>
-          <specular>0.1 0.1 0.1 1</specular>
-        </material>
-      </visual>
-    </link>
-  </model>
-</sdf>
-"""
-
-    model_config_content = """<?xml version="1.0"?>
-<model>
-  <name>mars_yard</name>
-  <version>1.0</version>
-  <sdf version="1.6">model.sdf</sdf>
-</model>"""
-    
-    with open(os.path.join(tmp_model_dir, "model.config"), "w") as f:
-        f.write(model_config_content)
-
-    with open(os.path.join(tmp_model_dir, "model.sdf"), "w") as f:
-        f.write(sdf_content)
-
-    return []
-
-
 def generate_launch_description() -> LaunchDescription:
-    setup_environment()
-
     rover_description_share = get_package_share_directory("rover_description")
     zed_description_share = get_package_share_directory("zed_description")
     rover_sim_share = get_package_share_directory("rover_sim")
-
-    check_git_lfs(rover_sim_share)
 
     # Lives in rover_bringup: the spawners in rover.launch.py use_sim:=true load the
     # same file, and rover_sim isn't deployed to the rover.
@@ -350,27 +178,26 @@ def generate_launch_description() -> LaunchDescription:
         # 1. Support modern Gazebo (Harmonic/Ionic)
         AppendEnvironmentVariable(
             name="GZ_SIM_RESOURCE_PATH",
-            value=f"{os.path.dirname(rover_description_share)}:{os.path.dirname(zed_description_share)}:{LAUNCH_TMP_DIR}",
+            value=f"{os.path.dirname(rover_description_share)}:{os.path.dirname(zed_description_share)}",
         ),
 
         # 2. Support Ignition Gazebo (Fortress)
         AppendEnvironmentVariable(
             name="IGN_GAZEBO_RESOURCE_PATH",
-            value=f"{os.path.dirname(rover_description_share)}:{os.path.dirname(zed_description_share)}:{LAUNCH_TMP_DIR}",
+            value=f"{os.path.dirname(rover_description_share)}:{os.path.dirname(zed_description_share)}",
         ),
 
-        OpaqueFunction(
-            function=setup_dynamic_map,
-            kwargs={
-                "rover_sim_share": rover_sim_share,
-                "launch_tmp_dir": LAUNCH_TMP_DIR,
-                "world_name_sub": world_name_sub,
-                "map_resolution_sub": map_resolution_sub,
-                "map_year_sub": map_year_sub
-            }
+        # Not include_launch(): its scoped group would roll back the GZ_IP/graphics
+        # fixes world.launch.py applies to os.environ, and the bridge/spawner below need them.
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(
+                get_package_share_directory("indomitus_sim"), "launch", "world.launch.py")),
+            launch_arguments={
+                "world": world_name_sub,
+                "map_year": map_year_sub,
+                "map_resolution": map_resolution_sub,
+            }.items(),
         ),
-
-        make_gazebo_launch(rover_sim_share, world_name_sub),
 
         GroupAction([
             PushRosNamespace(LaunchConfiguration("rover_namespace")),

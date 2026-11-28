@@ -15,6 +15,7 @@
 
   <exec_depend>indomitus_robot</exec_depend>
 
+  <exec_depend>indomitus_sim</exec_depend>
   <exec_depend>rover_sim</exec_depend>
   <exec_depend>rover_viz</exec_depend>
   <exec_depend>arm_sim</exec_depend>
