@@ -58,7 +58,7 @@ ros2_control controller plugins implementing swerve-drive kinematics and odometr
 Loaded as plugins via `rover_bringup/config/controllers.yaml` (real hardware) or `controllers_sim.yaml` (simulation), spawned by `control.launch.py` — not launched directly.
 
 **Launch files:**
-- `control.launch.py` — shared controller-manager/spawner logic, toggled via a `use_sim` argument (sim: no `ros2_control_node`, Gazebo hosts the controller_manager); used by `rover.launch.py` and `rover_sim/launch/sim_gz_full.launch.py`. Spawners run with `--unload-on-kill`, so the stack can restart against a running Gazebo
+- `control.launch.py` — shared controller-manager/spawner logic, toggled via a `use_sim` argument (sim: no `ros2_control_node`, Gazebo hosts the controller_manager); used by `rover.launch.py`. Spawners run with `--unload-on-kill`, so the stack can restart against a running Gazebo
 
 ---
 
@@ -179,7 +179,7 @@ Rover-specific simulation: spawns the rover into a running Gazebo (started by `i
 - `launch/spawn.launch.py` — spawns the rover into an already-running Gazebo (no world, no fixed delay): includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity; `sensors:=true` simulates the LiDAR scan and ZED2i depth. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
 
 **Config:**
-- `config/bridge_gz.yaml` — template for `ros_gz_bridge` topic mappings (rendered per-world/model at launch time)
+- `config/bridge_gz.yaml` — `ros_gz_bridge` topic mappings (`/clock`, simulated sensors)
 
 **Controllers:**
 - **`rocker_diff_controller`** — simulates passive differential bar suspension behaviour
