@@ -105,18 +105,6 @@ inline TwistShape decompose(double vx, double vy, double wz, double d)
     return TwistShape{m, std::atan2(vy, vx), std::atan2(tz, std::hypot(vx, vy))};
 }
 
-/// Rebuild a twist from a shape.
-inline void recompose(
-    const TwistShape & s, double d,
-    double & vx, double & vy, double & wz)
-{
-    double ux, uy, uz;
-    shape_unit(s, ux, uy, uz);
-    vx = s.m * ux;
-    vy = s.m * uy;
-    wz = s.m * uz / d;
-}
-
 /// cos of the angle between two shapes on the sphere.
 inline double shape_dot(const TwistShape & a, const TwistShape & b)
 {
