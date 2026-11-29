@@ -188,10 +188,10 @@ def generate_launch_description() -> LaunchDescription:
         ),
 
         # Not include_launch(): its scoped group would roll back the GZ_IP/graphics
-        # fixes world.launch.py applies to os.environ, and the bridge/spawner below need them.
+        # fixes sim.launch.py applies to os.environ, and the bridge/spawner below need them.
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(
-                get_package_share_directory("indomitus_sim"), "launch", "world.launch.py")),
+                get_package_share_directory("indomitus_sim"), "launch", "sim.launch.py")),
             launch_arguments={
                 "world": world_name_sub,
                 "map_year": map_year_sub,

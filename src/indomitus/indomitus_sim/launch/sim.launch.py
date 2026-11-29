@@ -1,4 +1,4 @@
-"""Gazebo + a world, nothing else. Robots are spawned into it by their own *_sim packages."""
+"""The simulation's entry point: Gazebo + a world. Robots are spawned into it by their own *_sim packages."""
 import os
 import shutil
 import tempfile

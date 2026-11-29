@@ -163,7 +163,7 @@ State estimation.
 Gazebo itself and the shared environment: worlds and environment models used by all simulations. Robots are spawned into a running world by their own `*_sim` packages (below). Desktop only — in `indomitus_desktop`, never in `indomitus_robot`, and excluded from rover deploys.
 
 **Launch files:**
-- `launch/world.launch.py` — Gazebo + a world only, no robots: `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
+- `launch/sim.launch.py` — Gazebo + a world only, no robots: `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
 
 **Worlds:**
 - `worlds/mars_yard.sdf` — Mars yard terrain; its `model://mars_yard` is generated at launch from the chosen map year/resolution
@@ -176,7 +176,7 @@ Gazebo itself and the shared environment: worlds and environment models used by 
 Rover-specific simulation: spawns the rover into an `indomitus_sim` world.
 
 **Launch files:**
-- `launch/sim_gz.launch.py` — simulation only; includes `indomitus_sim/world.launch.py` (`world_name` → `world`), includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
+- `launch/sim_gz.launch.py` — simulation only; includes `indomitus_sim/sim.launch.py` (`world_name` → `world`), includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
 
 **Config:**
 - `config/bridge_gz.yaml` — template for `ros_gz_bridge` topic mappings (rendered per-world/model at launch time)

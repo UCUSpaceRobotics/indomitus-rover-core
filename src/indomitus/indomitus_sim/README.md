@@ -36,7 +36,7 @@ git lfs pull
 | `mars_yard` | `2025`, `2026` | `low`, `medium`, `high` (2025 only; ignored for 2026) |
 | `nav2_test_world` | - | - |
 
-## `world.launch.py`
+## `sim.launch.py`
 
 Gazebo + world only - no robots, bridges or controllers.
 
@@ -49,6 +49,6 @@ Gazebo + world only - no robots, bridges or controllers.
 **Example:**
 
 ```bash
-ros2 launch indomitus_sim world.launch.py world:=nav2_test_world
-ros2 launch indomitus_sim world.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
+ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world
+ros2 launch indomitus_sim sim.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
 ```

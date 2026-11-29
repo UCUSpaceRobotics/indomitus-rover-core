@@ -7,7 +7,7 @@ Gazebo itself, the worlds and the maps (including the Git LFS setup) live in [`i
 ## `sim_gz.launch.py`
 
 Simulation only - stands in for the rover hardware:
-- Gazebo world (via `indomitus_sim world.launch.py`), rover spawn, `ros_gz_bridge`, `robot_state_publisher`
+- Gazebo world (via `indomitus_sim sim.launch.py`), rover spawn, `ros_gz_bridge`, `robot_state_publisher`
 - `controller_manager` runs inside Gazebo (`gz_ros2_control`); only `diff_bar_effort_controller` (stand-in for the passive diff bar) is spawned here
 - software stack (controllers, EKF, `twist_mux`, `drive_manager`) runs separately: `rover_bringup rover.launch.py use_sim:=true`
 - restart the software stack freely - Gazebo keeps running, spawners unload controllers on Ctrl+C
