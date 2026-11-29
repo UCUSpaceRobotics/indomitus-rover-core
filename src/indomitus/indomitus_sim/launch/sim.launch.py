@@ -263,6 +263,9 @@ def generate_launch_description() -> LaunchDescription:
             _include("rover_sim", "spawn.launch.py", {"sensors": LaunchConfiguration("sensors")}),
         ], condition=IfCondition(LaunchConfiguration("rover"))),
 
+        # More robots (e.g. the arm) are added the same way: one argument and one
+        # scoped include of <robot>_sim spawn.launch.py - see "Adding a robot" in the README.
+
         # Trigger folder cleanup safely upon launch termination
         RegisterEventHandler(OnShutdown(on_shutdown=[OpaqueFunction(function=cleanup_tmp_dir)])),
     ])

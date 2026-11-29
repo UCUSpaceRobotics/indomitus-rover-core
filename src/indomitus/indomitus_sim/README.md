@@ -65,3 +65,20 @@ ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world sensors:=true
 ros2 launch indomitus_sim sim.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
 ros2 launch indomitus_sim sim.launch.py rover:=false                  # world only
 ```
+
+## Adding a robot
+
+Every robot is its own Gazebo model with its own `gz_ros2_control` plugin, controllers and ROS namespace, so each one runs without the others and they can be combined. The rover does this already (`rover_sim spawn.launch.py`, `/rover`). The arm isn't on the shared simulation yet - `arm_sim arm_gazebo.launch.py` still starts its own world - and is left to the arm team.
+
+A robot's `<robot>_sim/launch/spawn.launch.py` (see `rover_sim`'s as the reference):
+
+- **Spawns into a running Gazebo** - never starts Gazebo or loads a world. `ros_gz_sim create` retries until Gazebo is up, so no fixed delay is needed.
+- **Stands in for the hardware only**: model, `ros_gz_bridge`, `robot_state_publisher`, the `controller_manager` inside Gazebo. The software runs with the robot's own bringup in sim mode, the same launch file as on the hardware.
+- **Contains only its own `<ros2_control>` blocks**, with one `gz_ros2_control` plugin that has its own `<ros><namespace>` (`/arm`) and controllers YAML. The plugin loads every `<ros2_control>` block in the model, so two robots in one URDF end up sharing one `controller_manager` and one hand-merged controllers file.
+- **Sets `GZ_IP`/`IGN_IP` to `127.0.0.1`**, as `sim.launch.py` does, or the bridge and spawner can't reach Gazebo.
+- **Rewrites `package://` mesh URIs to absolute `file://` paths** in the URDF handed to Gazebo (`_resolve_package_uris` in `rover_sim`). Gazebo reads its resource path once, at startup, so it can't find meshes of packages it wasn't started with.
+- **Doesn't depend on `indomitus_sim`** - dependencies go one way only.
+
+Then wire it into `indomitus_sim`: an `<exec_depend>` in `package.xml`, and a `<robot>:=` argument with one scoped include in `sim.launch.py`, the same as `rover`.
+
+Robots that are physically attached (the arm on the rover) stay separate models and are joined in Gazebo by a joint between the two models - e.g. Gazebo's `DetachableJoint` system, with the rover's `main_body_link` as parent and the arm spawned at its mount pose (`0.2 0 0.1`, see `rover_description`'s `rover.urdf.xacro`). Not by `mount_arm`, which builds the arm into the rover's URDF. This is the planned approach, not tested yet.
