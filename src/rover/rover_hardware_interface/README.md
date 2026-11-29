@@ -23,17 +23,17 @@ steer motors      drive motors
 
 | Joint | Command | State |
 |---|---|---|
-| `*_steer` | `position` | `position` |
-| `*_drive` | `velocity` | `velocity`, `position` |
+| `*_wheel_mount_joint` (steer) | `position` | `position` |
+| `*_wheel_joint` (drive) | `velocity` | `velocity`, `position` |
 
-Joint names follow URDF: `fl_steer`, `fr_steer`, `rl_steer`, `rr_steer`, `fl_drive`, `fr_drive`, `rl_drive`, `rr_drive`.
+Joint names follow URDF (order matters, it maps to the motor IDs below): `fl_wheel_mount_joint`, `fr_wheel_mount_joint`, `bl_wheel_mount_joint`, `br_wheel_mount_joint`, `fl_wheel_joint`, `fr_wheel_joint`, `bl_wheel_joint`, `br_wheel_joint`.
 
-## Motor IDs (`config/chassis_driver.yaml`)
+## Motor IDs (`rover_description/urdf/rover.ros2_control.xacro`)
 
 | Role | Type | IDs [FL, FR, RL, RR] |
 |---|---|---|
-| Steer | Steadywin | 11, 13, 15, 17 |
-| Drive | Damiao | 10, 12, 14, 16 |
+| Steer | Steadywin | 11, 13, 17, 15 |
+| Drive | Damiao | 10, 12, 16, 14 |
 
 ## CAN Protocol Notes
 
