@@ -1,4 +1,4 @@
-"""Spawns the rover into an already-running Gazebo (indomitus_sim world.launch.py / sim.launch.py).
+"""Spawns the rover into an already-running Gazebo (indomitus_sim sim.launch.py).
 
 Stands in for the rover hardware only: model, ros_gz_bridge, robot_state_publisher and
 the gz_ros2_control controller_manager (inside Gazebo). The software stack runs separately:
@@ -154,7 +154,7 @@ def generate_launch_description() -> LaunchDescription:
             description="ROS namespace all rover nodes/topics are pushed under (arm excluded).",
         ),
 
-        # Must match indomitus_sim world.launch.py, or the bridge/spawner can't reach Gazebo
+        # Must match indomitus_sim sim.launch.py, or the bridge/spawner can't reach Gazebo
         SetEnvironmentVariable("GZ_IP", "127.0.0.1"),
         SetEnvironmentVariable("IGN_IP", "127.0.0.1"),
 
