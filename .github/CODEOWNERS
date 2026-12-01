@@ -1,1 +1,23 @@
-* @OShevchuk-UCU
+# Review rules: docs/software/code_review.md
+
+# Default (scripts, .github and everything not listed below)
+*                       @UCUSpaceRobotics/maintainers-reviewers
+
+# Rover
+/src/rover/             @UCUSpaceRobotics/rover-reviewers
+/scripts/navigation/    @UCUSpaceRobotics/rover-reviewers
+
+# Arm
+/src/arm/               @UCUSpaceRobotics/manipulator-reviewers
+/src/panel/             @UCUSpaceRobotics/manipulator-reviewers
+/scripts/arm/           @UCUSpaceRobotics/manipulator-reviewers
+/docs/arm/              @UCUSpaceRobotics/manipulator-reviewers
+/docs/panel/            @UCUSpaceRobotics/manipulator-reviewers
+
+# Shared code used by both rover and arm
+/src/indomitus/         @UCUSpaceRobotics/maintainers-reviewers
+/docker/                @UCUSpaceRobotics/maintainers-reviewers
+/system/                @UCUSpaceRobotics/maintainers-reviewers
+
+# CI workflows: devops or a maintainer reviewer
+/.github/workflows/     @UCUSpaceRobotics/solo-devops @UCUSpaceRobotics/maintainers-reviewers
