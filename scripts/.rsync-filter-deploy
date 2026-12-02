@@ -2,6 +2,7 @@
 
 # Unnecessary simulation and visualization packages
 - rover_viz/
+- indomitus_sim/
 - rover_sim/
 - arm_tasks/
 - arm_viz/
