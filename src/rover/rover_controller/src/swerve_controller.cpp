@@ -99,15 +99,26 @@ RoverSwerveController::on_configure(const rclcpp_lifecycle::State & /*previous_s
         }
     );
 
+    ackermann_srv_ = get_node()->create_service<std_srvs::srv::SetBool>(
+        "~/set_ackermann_mode",
+        [this](
+            const std::shared_ptr<std_srvs::srv::SetBool::Request> req,
+            std::shared_ptr<std_srvs::srv::SetBool::Response>      res)
+        {
+            on_set_ackermann_mode(req, res);
+        }
+    );
+
     RCLCPP_INFO(get_node()->get_logger(),
         "[SwerveController] Configured. wheelbase=%.3f m  track=%.3f m  "
         "r_wheel=%.3f m  max_steer=%.1f°  max_joint=%.1f°  max_v=%.2f m/s  "
         "rotation_scale=%.3f m  theta_rate=%.2f rad/s  phi_rate=%.2f rad/s  "
-        "standstill=%.3f m/s held %.2f s",
+        "standstill=%.3f m/s held %.2f s  ackermann_steering_axle=%s",
         wheelbase_, track_width_, wheel_radius_,
         max_steer_ * 180.0 / M_PI, max_joint_angle_ * 180.0 / M_PI, max_linear_,
         rotation_scale_, max_theta_rate_, max_phi_rate_,
-        standstill_speed_, standstill_hold_);
+        standstill_speed_, standstill_hold_,
+        ackermann_front_steering_ ? "front" : "rear");
 
     return controller_interface::CallbackReturn::SUCCESS;
 }
@@ -123,6 +134,7 @@ RoverSwerveController::on_activate(const rclcpp_lifecycle::State & /*previous_st
     // Settle compact mode first: the offsets it installs define the frame
     // committed_angles_ is seeded in, just below.
     apply_pending_compact_mode();
+    apply_pending_ackermann_mode();
 
     // Start the integrated steering command from where the joints actually are,
     // so activation never commands a jump.
@@ -216,6 +228,7 @@ RoverSwerveController::update(
         : 0.0;
 
     apply_pending_compact_mode();
+    apply_pending_ackermann_mode();
 
     read_feedback();
 
@@ -227,6 +240,12 @@ RoverSwerveController::update(
 
     if (cmd_vel_timed_out(time, cmd.stamp)) {
         raw_vx = raw_vy = raw_wz = 0.0;
+    }
+
+    // Ackermann has no crab: the shape is reduced to (vx, wz) here, and the
+    // lateral velocity is put back from wz in Step 3, after smoothing.
+    if (ackermann_mode_) {
+        raw_vy = 0.0;
     }
 
     // Step 1: Split the commanded twist into shape + magnitude.
@@ -303,11 +322,18 @@ RoverSwerveController::update(
     shape_unit(resolved, ux, uy, uz);
 
     const double nominal = max_linear_;
-    const auto ik = kinematics_->ik_full(
-        ux * nominal,
-        uy * nominal,
-        uz * nominal / rotation_scale_,
-        current_angles_);
+    const double ik_vx = ux * nominal;
+    const double ik_wz = uz * nominal / rotation_scale_;
+
+    // Ackermann: vy is derived from wz so the fixed axle's wheels point
+    // straight. Done on the *smoothed* shape, not on the raw command — theta
+    // and phi slew at different rates, so a constraint applied only on the way
+    // in would not hold mid-transition and the fixed wheels would twitch.
+    const double ik_vy = ackermann_mode_
+        ? kinematics_->ackermann_vy(ik_wz, ackermann_front_steering_)
+        : uy * nominal;
+
+    const auto ik = kinematics_->ik_full(ik_vx, ik_vy, ik_wz, current_angles_);
 
     // Step 3b: Pick which of the two equivalent representations of each wheel
     // to actually command. (angle a, speed +s) and (angle a±180, speed −s)
@@ -462,6 +488,9 @@ void RoverSwerveController::declare_parameters()
     declare_param("standstill_hold_s",     0.2);
     declare_param("idle_home_delay",       1.0);
 
+    // Which axle steers in Ackermann mode: "front" or "rear".
+    declare_param("ackermann_steering_axle", std::string("front"));
+
     declare_param("steer_joint_names",
         std::vector<std::string>{"fl_wheel_mount_joint", "fr_wheel_mount_joint",
                                  "bl_wheel_mount_joint", "br_wheel_mount_joint"});
@@ -542,6 +571,19 @@ bool RoverSwerveController::read_parameters()
         }
     }
     if (!valid) { return false; }
+
+    const std::string steering_axle =
+        node->get_parameter("ackermann_steering_axle").as_string();
+    if (steering_axle == "front") {
+        ackermann_front_steering_ = true;
+    } else if (steering_axle == "rear") {
+        ackermann_front_steering_ = false;
+    } else {
+        RCLCPP_ERROR(node->get_logger(),
+            "[SwerveController] Parameter 'ackermann_steering_axle' must be "
+            "\"front\" or \"rear\", got \"%s\".", steering_axle.c_str());
+        return false;
+    }
 
     if (max_steer_ + max_joint_angle_ < 2.0 * M_PI) {
         RCLCPP_WARN(node->get_logger(),
@@ -817,6 +859,43 @@ void RoverSwerveController::on_set_compact_mode(
     response->message = (previous == request->data)
         ? "Already in requested mode"
         : std::string("Compact mode ") + (request->data ? "enabled" : "disabled") +
+          " — wheels will move over at max_steer_rate";
+}
+
+
+void RoverSwerveController::apply_pending_ackermann_mode()
+{
+    const bool requested = ackermann_mode_request_.load(std::memory_order_relaxed);
+    if (requested == ackermann_mode_) { return; }
+
+    // Same as compact mode: the target angles change, the joints follow at
+    // max_steer_rate, and cos⁴ holds the drives down until they arrive.
+    ackermann_mode_ = requested;
+
+    RCLCPP_INFO(get_node()->get_logger(),
+        "[SwerveController] Ackermann mode %s (%s axle steers).",
+        requested ? "enabled" : "disabled",
+        ackermann_front_steering_ ? "front" : "rear");
+}
+
+
+void RoverSwerveController::on_set_ackermann_mode(
+    const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
+    std::shared_ptr<std_srvs::srv::SetBool::Response>      response)
+{
+    if (!kinematics_) {
+        response->success = false;
+        response->message = "Controller not yet configured";
+        return;
+    }
+
+    const bool previous = ackermann_mode_request_.exchange(
+        request->data, std::memory_order_relaxed);
+
+    response->success = true;
+    response->message = (previous == request->data)
+        ? "Already in requested mode"
+        : std::string("Ackermann mode ") + (request->data ? "enabled" : "disabled") +
           " — wheels will move over at max_steer_rate";
 }
 

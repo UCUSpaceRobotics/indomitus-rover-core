@@ -152,6 +152,14 @@ private:
         const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
         std::shared_ptr<std_srvs::srv::SetBool::Response>      response);
 
+    /// Apply an Ackermann-mode request left by the service callback. Called
+    /// from update() for the same reason as apply_pending_compact_mode().
+    void apply_pending_ackermann_mode();
+
+    void on_set_ackermann_mode(
+        const std::shared_ptr<std_srvs::srv::SetBool::Request> request,
+        std::shared_ptr<std_srvs::srv::SetBool::Response>      response);
+
     bool cmd_vel_timed_out(const rclcpp::Time & now, const rclcpp::Time & stamp) const;
 
     // Joint names — order must match the FL/FR/RL/RR index constants.
@@ -217,6 +225,17 @@ private:
     /// half-finished cycle would mix pre- and post-change angles.
     std::atomic<bool> compact_mode_request_{false};
 
+    /// Ackermann-mode request (service thread) and the mode update() runs in
+    /// (RT thread only). In Ackermann mode the fixed axle's wheels hold 0° and
+    /// only the steering axle turns; /cmd_vel's vy is ignored — see
+    /// SwerveKinematics::ackermann_vy().
+    std::atomic<bool> ackermann_mode_request_{false};
+    bool              ackermann_mode_{false};
+
+    /// Which axle steers in Ackermann mode ("ackermann_steering_axle":
+    /// "front" or "rear"). The other one is held straight.
+    bool ackermann_front_steering_{true};
+
     /// Idle tracking for the return-to-zero behaviour.
     bool         idle_{false};
     rclcpp::Time idle_since_{0, 0, RCL_ROS_TIME};
@@ -269,6 +288,7 @@ private:
 
     rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_sub_;
     rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr         compact_srv_;
+    rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr         ackermann_srv_;
 
     std::optional<SteerHandles>      steer_handles_;
     std::optional<DriveHandles>      drive_handles_;

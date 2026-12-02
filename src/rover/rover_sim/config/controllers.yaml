@@ -63,6 +63,8 @@
 
     idle_home_delay: 0.5         # negative disables return-to-zero
 
+    ackermann_steering_axle: "front"   # Ackermann mode: which axle steers
+
     # Explicit, not the code defaults (0.797 / 0.644 / 0.156): must match
     # odometry_controller below.
     wheelbase:    0.802
