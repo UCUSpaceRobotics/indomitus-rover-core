@@ -5,7 +5,7 @@ Gazebo worlds and environment models shared by all simulations (rover, arm), and
 The simulation is only a digital twin of the hardware: the software runs with the same launch files as on the rover.
 
 ```bash
-ros2 launch indomitus_sim sim.launch.py sensors:=true                 # Gazebo + world + rover
+ros2 launch indomitus_sim sim.launch.py rover_sensors:=true           # Gazebo + world + rover
 ros2 launch rover_bringup rover.launch.py use_sim:=true                # rover software
 ros2 launch rover_bringup navigation.launch.py use_sim_time:=true      # navigation (optional)
 ```
@@ -56,12 +56,12 @@ Gazebo + a world + the selected robots - dependencies go one way only: `indomitu
 | `map_year` | `2026` | `mars_yard` map year: `2025`, `2026`. |
 | `map_resolution` | `high` | `mars_yard` (2025) mesh resolution: `low`, `medium`, `high`. Ignored for 2026/other worlds. |
 | `rover` | `true` | Spawn the rover (`rover_sim spawn.launch.py`). |
-| `sensors` | `false` | Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation). |
+| `rover_sensors` | `false` | Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation). |
 
 **Example:**
 
 ```bash
-ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world sensors:=true
+ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world rover_sensors:=true
 ros2 launch indomitus_sim sim.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
 ros2 launch indomitus_sim sim.launch.py rover:=false                  # world only
 ```

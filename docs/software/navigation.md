@@ -30,7 +30,7 @@ No hardware needed — Gazebo stands in for the rover (with simulated LiDAR + de
 
 ```bash
 # terminal 1 - Gazebo, world and rover with simulated sensors
-ros2 launch indomitus_sim sim.launch.py sensors:=true
+ros2 launch indomitus_sim sim.launch.py rover_sensors:=true
 # terminal 2 - controllers, EKF, twist_mux (Nav2's cmd_vel_nav goes through it)
 ros2 launch rover_bringup rover.launch.py use_sim:=true
 # terminal 3 - scan filter, SLAM, Nav2

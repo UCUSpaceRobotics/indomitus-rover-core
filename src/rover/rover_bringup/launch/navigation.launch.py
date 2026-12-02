@@ -23,7 +23,7 @@ def _declare_launch_arguments() -> List[Action]:
         DeclareLaunchArgument(
             "use_sim_time",
             default_value="false",
-            description="Run against Gazebo (indomitus_sim sim.launch.py sensors:=true): sim clock, "
+            description="Run against Gazebo (indomitus_sim sim.launch.py rover_sensors:=true): sim clock, "
                         "no RPLIDAR driver (Gazebo publishes the scan), no wait for zed2i/odom.",
         ),
         DeclareLaunchArgument(
@@ -132,7 +132,7 @@ def _launch_setup(context: LaunchContext) -> List[Action]:
         )
         zed2i_reminder = LogInfo(
             msg="[navigation] Simulation: expecting Gazebo with simulated sensors "
-                "(indomitus_sim sim.launch.py sensors:=true). Waiting for its topics below."
+                "(indomitus_sim sim.launch.py rover_sensors:=true). Waiting for its topics below."
         )
         # Gazebo produces zed2i/points but no visual odometry (EKF in sim fuses wheel odom only)
         stereo_topics = ["zed2i/points"]
@@ -165,7 +165,7 @@ def _launch_setup(context: LaunchContext) -> List[Action]:
             namespace_val,
             stereo_topics,
             f"[navigation] Waiting for ZED2i topics ({', '.join(stereo_topics)}) "
-            + ("- is sim.launch.py running with sensors:=true?" if use_sim_time
+            + ("- is sim.launch.py running with rover_sensors:=true?" if use_sim_time
                else "- is cameras.launch.py running with zed2i_mode:=nav?"),
             "3",  # seconds between messages
         ),

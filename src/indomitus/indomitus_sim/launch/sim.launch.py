@@ -3,7 +3,7 @@
 Robots are spawned by their own *_sim packages. Hardware stand-in only - the software
 runs with the same launch files as on the rover:
     ros2 launch rover_bringup rover.launch.py use_sim:=true
-    ros2 launch rover_bringup navigation.launch.py use_sim_time:=true   # needs sensors:=true
+    ros2 launch rover_bringup navigation.launch.py use_sim_time:=true   # needs rover_sensors:=true
 """
 import os
 import shutil
@@ -244,7 +244,7 @@ def generate_launch_description() -> LaunchDescription:
         ),
         DeclareLaunchArgument("rover", default_value="true", choices=["true", "false"],
                               description="Spawn the rover (rover_sim spawn.launch.py)."),
-        DeclareLaunchArgument("sensors", default_value="false", choices=["true", "false"],
+        DeclareLaunchArgument("rover_sensors", default_value="false", choices=["true", "false"],
                               description="Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation)."),
 
         # share/indomitus_sim/models itself comes from the package.xml export
@@ -260,7 +260,7 @@ def generate_launch_description() -> LaunchDescription:
 
         # Scoped, so the spawn file's arguments don't leak into the ones above
         GroupAction([
-            _include("rover_sim", "spawn.launch.py", {"sensors": LaunchConfiguration("sensors")}),
+            _include("rover_sim", "spawn.launch.py", {"sensors": LaunchConfiguration("rover_sensors")}),
         ], condition=IfCondition(LaunchConfiguration("rover"))),
 
         # More robots (e.g. the arm) are added the same way: one argument and one
