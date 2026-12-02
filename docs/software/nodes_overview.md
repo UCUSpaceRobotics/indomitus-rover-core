@@ -163,7 +163,7 @@ State estimation.
 Gazebo itself and the shared environment: worlds and environment models used by all simulations. Robots are spawned into a running world by their own `*_sim` packages (below). Desktop only — in `indomitus_desktop`, never in `indomitus_robot`, and excluded from rover deploys.
 
 **Launch files:**
-- `launch/sim.launch.py` — the single entry point: Gazebo + a world + the selected robots. `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`; `rover:=true` → `rover_sim/spawn.launch.py` (`rover_sensors:=` forwarded as `sensors:=`), `rover:=false` for the world only. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
+- `launch/sim.launch.py` — the single entry point: Gazebo + a world + the selected robots. `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`; `rover:=true` → `rover_sim/spawn.launch.py` (`rover_sensors:=` forwarded as `sensors:=`, `rover_namespace:=` forwarded), `rover:=false` for the world only. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
 
 **Worlds:**
 - `worlds/mars_yard.sdf` — Mars yard terrain; its `model://mars_yard` is generated at launch from the chosen map year/resolution

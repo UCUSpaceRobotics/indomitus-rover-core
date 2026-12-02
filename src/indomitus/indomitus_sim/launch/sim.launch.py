@@ -22,7 +22,7 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.event_handlers import OnShutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
 
 # List of worlds that utilize the dynamic resolution map loading feature.
 SUPPORTED_RESOLUTION_WORLDS = ["mars_yard"]
@@ -246,6 +246,11 @@ def generate_launch_description() -> LaunchDescription:
                               description="Spawn the rover (rover_sim spawn.launch.py)."),
         DeclareLaunchArgument("rover_sensors", default_value="false", choices=["true", "false"],
                               description="Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation)."),
+        DeclareLaunchArgument(
+            "rover_namespace",
+            default_value=EnvironmentVariable("ROVER_NAMESPACE", default_value="rover"),
+            description="ROS namespace all rover nodes/topics are pushed under (arm excluded).",
+        ),
 
         # share/indomitus_sim/models itself comes from the package.xml export
         AppendEnvironmentVariable(name="GZ_SIM_RESOURCE_PATH", value=LAUNCH_TMP_DIR),
@@ -260,7 +265,10 @@ def generate_launch_description() -> LaunchDescription:
 
         # Scoped, so the spawn file's arguments don't leak into the ones above
         GroupAction([
-            _include("rover_sim", "spawn.launch.py", {"sensors": LaunchConfiguration("rover_sensors")}),
+            _include("rover_sim", "spawn.launch.py", {
+                "sensors": LaunchConfiguration("rover_sensors"),
+                "rover_namespace": LaunchConfiguration("rover_namespace"),
+            }),
         ], condition=IfCondition(LaunchConfiguration("rover"))),
 
         # More robots (e.g. the arm) are added the same way: one argument and one

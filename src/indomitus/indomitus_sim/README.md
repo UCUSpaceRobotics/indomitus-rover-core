@@ -57,6 +57,7 @@ Gazebo + a world + the selected robots - dependencies go one way only: `indomitu
 | `map_resolution` | `high` | `mars_yard` (2025) mesh resolution: `low`, `medium`, `high`. Ignored for 2026/other worlds. |
 | `rover` | `true` | Spawn the rover (`rover_sim spawn.launch.py`). |
 | `rover_sensors` | `false` | Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation). |
+| `rover_namespace` | `$ROVER_NAMESPACE` or `rover` | ROS namespace of the rover's nodes and topics. |
 
 **Example:**
 
