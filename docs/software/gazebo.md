@@ -121,22 +121,17 @@ source install/setup.bash
 
 ## Running
 
-To run URDF model:
+Gazebo, a world and the rover:
 ```bash
-ros2 launch rover_sim sim_gz_urdf.launch.py
+ros2 launch indomitus_sim sim.launch.py
 ```
 
-#### Additional Parameters to Launch File
+Then the rover software, the same launch file as on the rover:
 ```bash
-ros2 launch rover_sim sim_gz_urdf.launch.py \
-    world_name:=world_demo \
-    model_name:=indomitus_rover
+ros2 launch rover_bringup rover.launch.py use_sim:=true
 ```
 
-| Parameter | Description | Default |
-|---|---|---|
-| `world_name` | Name of a world located in `rover_sim/world/` | `world_demo` |
-| `model_name` | Name of a model | `indomitus_rover` |
+Worlds, maps and the other arguments: see the [`indomitus_sim` README](../../src/indomitus/indomitus_sim/README.md).
 
 ## Camera on marsrover
 
