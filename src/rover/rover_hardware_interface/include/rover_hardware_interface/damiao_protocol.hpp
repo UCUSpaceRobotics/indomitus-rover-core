@@ -126,16 +126,6 @@ inline can_msgs::msg::Frame buildVelocityFrame(uint8_t esc_id, float v_rad_s) {
     return f;
 }
 
-// CAN ID = 0x100 + esc_id, bytes 0-3: position (rad), bytes 4-7: velocity cap (rad/s)
-inline can_msgs::msg::Frame buildPositionVelocityFrame(uint8_t esc_id, float p_rad, float v_max) {
-    can_msgs::msg::Frame f;
-    f.id  = 0x100u + esc_id;
-    f.dlc = 8;
-    serializeFloat32LE(p_rad, f.data.data() + 0);
-    serializeFloat32LE(v_max, f.data.data() + 4);
-    return f;
-}
-
 // CAN ID = 0x7FF, read register — motor responds at mst_id with:
 //   1. MIT feedback frame (pos/vel/torque/temps/err) — always
 //   2. Register read response (D[2]=0x33, D[3]=reg, D[4-7]=float value)
