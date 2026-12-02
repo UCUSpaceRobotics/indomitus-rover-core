@@ -45,7 +45,11 @@
 #  endif
 #endif
 
+using rover_controller::FL;
+using rover_controller::FR;
 using rover_controller::NUM_WHEELS;
+using rover_controller::RL;
+using rover_controller::RR;
 using rover_controller::RoverSwerveController;
 
 namespace {
@@ -303,6 +307,23 @@ protected:
             "cmd_vel", rclcpp::SystemDefaultsQoS());
         compact_client_ = helper_node_->create_client<std_srvs::srv::SetBool>(
             std::string("/") + kControllerName + "/set_compact_mode");
+        ackermann_client_ = helper_node_->create_client<std_srvs::srv::SetBool>(
+            std::string("/") + kControllerName + "/set_ackermann_mode");
+    }
+
+    /// Switch Ackermann mode through the real service. Starts the executor if
+    /// it is not running yet — the service is answered on that thread.
+    void request_ackermann(bool enabled)
+    {
+        ensure_helper_node();
+        if (!executor_running_) { run_executor(); }
+
+        ASSERT_TRUE(ackermann_client_->wait_for_service(std::chrono::seconds(5)));
+        auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
+        request->data = enabled;
+        auto future = ackermann_client_->async_send_request(request);
+        ASSERT_EQ(future.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+        EXPECT_TRUE(future.get()->success);
     }
 
     /// Spin the controller node on its own thread, so subscription and service
@@ -326,6 +347,19 @@ protected:
     }
 
     // ── Assertions / readouts ───────────────────────────────────────────────
+
+    /// Wheel i's commanded ground velocity must point along (ex, ey).
+    /// Direction only, and invariant under the ±180° representation choice.
+    void expect_wheel_direction(std::size_t i, double ex, double ey,
+                                const char * what) const
+    {
+        const auto [vx, vy] = wheel_velocity(i);
+        const double norm  = std::hypot(vx, vy);
+        const double enorm = std::hypot(ex, ey);
+        ASSERT_GT(norm, 1e-6) << "wheel " << i << " not driven (" << what << ")";
+        const double cos_between = (vx * ex + vy * ey) / (norm * enorm);
+        EXPECT_NEAR(cos_between, 1.0, 1e-3) << "wheel " << i << ": " << what;
+    }
 
     /// Reconstruct wheel i's commanded ground-velocity direction.
     ///
@@ -371,6 +405,7 @@ protected:
     rclcpp::Node::SharedPtr helper_node_;
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_pub_;
     rclcpp::Client<std_srvs::srv::SetBool>::SharedPtr       compact_client_;
+    rclcpp::Client<std_srvs::srv::SetBool>::SharedPtr       ackermann_client_;
 
     rclcpp::executors::SingleThreadedExecutor::SharedPtr executor_;
     std::thread executor_thread_;
@@ -1000,6 +1035,139 @@ TEST_F(SwerveControllerFixture, CompactModeRequestBeforeActivationIsHonoured)
         folded = std::max(folded, std::abs(steer_cmd_[w]));
     }
     EXPECT_GT(folded, 1.0) << "request made while inactive was dropped";
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ackermann mode
+//
+// The fixed axle's wheels point straight ahead; the steering axle's wheels
+// point perpendicular to the line from the ICR, which sits on the fixed axle's
+// line at R = vx / wz to the side. Assertions are on wheel velocity direction,
+// so the ±180° representation choice does not matter.
+// ─────────────────────────────────────────────────────────────────────────────
+
+TEST_F(SwerveControllerFixture, AckermannTurnHoldsRearStraightAndSteersFront)
+{
+    ASSERT_EQ(configure(), controller_interface::CallbackReturn::SUCCESS);
+    request_ackermann(true);
+    ASSERT_EQ(activate(), controller_interface::CallbackReturn::SUCCESS);
+
+    const double vx = 0.4, wz = 0.4;   // R = 1 m, turning left
+    send_cmd_vel(vx, 0.0, wz);
+    step_for(3.0);
+
+    const double L = kWheelbase / 2.0;
+    const double W = kTrackWidth / 2.0;
+
+    // Rear: no lateral component at all.
+    expect_wheel_direction(RL, 1.0, 0.0, "rear-left should point straight");
+    expect_wheel_direction(RR, 1.0, 0.0, "rear-right should point straight");
+
+    // Front: tan(delta) = wheelbase / (R -/+ track/2). Written as the velocity
+    // vector (vx - wz*y, 2*wz*L), which is the same thing without dividing.
+    expect_wheel_direction(FL, vx - wz * W, 2.0 * wz * L, "front-left Ackermann angle");
+    expect_wheel_direction(FR, vx + wz * W, 2.0 * wz * L, "front-right Ackermann angle");
+
+    // Inner front wheel steers harder than the outer one.
+    const auto [flx, fly] = wheel_velocity(FL);
+    const auto [frx, fry] = wheel_velocity(FR);
+    EXPECT_GT(std::abs(std::atan2(fly, flx)), std::abs(std::atan2(fry, frx)));
+}
+
+TEST_F(SwerveControllerFixture, AckermannRearSteeringHoldsFrontStraight)
+{
+    ASSERT_EQ(configure({rclcpp::Parameter("ackermann_steering_axle", "rear")}),
+              controller_interface::CallbackReturn::SUCCESS);
+    request_ackermann(true);
+    ASSERT_EQ(activate(), controller_interface::CallbackReturn::SUCCESS);
+
+    const double vx = 0.4, wz = 0.4;
+    send_cmd_vel(vx, 0.0, wz);
+    step_for(3.0);
+
+    const double L = kWheelbase / 2.0;
+    const double W = kTrackWidth / 2.0;
+
+    expect_wheel_direction(FL, 1.0, 0.0, "front-left should point straight");
+    expect_wheel_direction(FR, 1.0, 0.0, "front-right should point straight");
+    // ICR on the front axle line: rear wheels swing the tail out.
+    expect_wheel_direction(RL, vx - wz * W, -2.0 * wz * L, "rear-left Ackermann angle");
+    expect_wheel_direction(RR, vx + wz * W, -2.0 * wz * L, "rear-right Ackermann angle");
+}
+
+TEST_F(SwerveControllerFixture, AckermannIgnoresLateralCommand)
+{
+    ASSERT_EQ(configure(), controller_interface::CallbackReturn::SUCCESS);
+    request_ackermann(true);
+    ASSERT_EQ(activate(), controller_interface::CallbackReturn::SUCCESS);
+
+    // A crab command: in Ackermann mode there is no crab, so this is "forward".
+    send_cmd_vel(0.4, 0.3, 0.0);
+    step_for(3.0);
+
+    for (std::size_t i = 0; i < NUM_WHEELS; ++i) {
+        expect_wheel_direction(i, 1.0, 0.0, "vy must be ignored");
+    }
+}
+
+TEST_F(SwerveControllerFixture, AckermannSpinPivotsAboutFixedAxleCentre)
+{
+    ASSERT_EQ(configure(), controller_interface::CallbackReturn::SUCCESS);
+    request_ackermann(true);
+    ASSERT_EQ(activate(), controller_interface::CallbackReturn::SUCCESS);
+
+    // vx = 0: the ICR is the middle of the rear axle, (-L, 0).
+    const double wz = 0.8;
+    send_cmd_vel(0.0, 0.0, wz);
+    step_for(3.0);
+
+    const double L = kWheelbase / 2.0;
+    const double W = kTrackWidth / 2.0;
+
+    // Velocity = wz x (wheel - ICR). Rear wheels: (0, ±W) from the ICR, so
+    // they roll straight, in opposite directions.
+    expect_wheel_direction(RL, -wz * W, 0.0, "rear-left pivots backwards");
+    expect_wheel_direction(RR, +wz * W, 0.0, "rear-right pivots forwards");
+    // Front wheels: (2L, ±W) from the ICR.
+    expect_wheel_direction(FL, -wz * W, 2.0 * wz * L, "front-left tangent to pivot");
+    expect_wheel_direction(FR, +wz * W, 2.0 * wz * L, "front-right tangent to pivot");
+}
+
+TEST_F(SwerveControllerFixture, AckermannFixedAxleNeverTwitchesThroughATransition)
+{
+    // Theta and phi slew at different rates. If the constraint were applied
+    // only to the raw command, the smoothed shape in between would leave it,
+    // and the rear wheels would wobble mid-transition. Every single cycle must
+    // keep them at exactly 0.
+    ASSERT_EQ(configure(), controller_interface::CallbackReturn::SUCCESS);
+    request_ackermann(true);
+    ASSERT_EQ(activate(), controller_interface::CallbackReturn::SUCCESS);
+
+    send_cmd_vel(0.5, 0.0, 0.0);
+    step_for(1.0);
+
+    const std::array<std::array<double, 3>, 4> commands = {{
+        {0.5, 0.0, +0.6},   // into a left turn while rolling
+        {0.5, 0.0, -0.6},   // swap to a right turn
+        {0.2, 0.0, +1.0},   // tighter
+        {0.5, 0.0,  0.0},   // straighten out
+    }};
+    for (const auto & c : commands) {
+        send_cmd_vel(c[0], c[1], c[2]);
+        for (int k = 0; k < static_cast<int>(std::round(1.5 / kDt)); ++k) {
+            ASSERT_EQ(step(), controller_interface::return_type::OK);
+            EXPECT_NEAR(steer_cmd_[RL], 0.0, 1e-9) << "rear-left moved, cycle " << k;
+            EXPECT_NEAR(steer_cmd_[RR], 0.0, 1e-9) << "rear-right moved, cycle " << k;
+        }
+    }
+    EXPECT_GT(max_abs_drive_cmd(), 0.0) << "still expected to be driving";
+}
+
+TEST_F(SwerveControllerFixture, RejectsUnknownAckermannSteeringAxle)
+{
+    EXPECT_EQ(configure({rclcpp::Parameter("ackermann_steering_axle", "middle")}),
+              controller_interface::CallbackReturn::ERROR);
 }
 
 
