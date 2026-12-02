@@ -251,6 +251,11 @@ def generate_launch_description() -> LaunchDescription:
             default_value=EnvironmentVariable("ROVER_NAMESPACE", default_value="rover"),
             description="ROS namespace all rover nodes/topics are pushed under (arm excluded).",
         ),
+        # Defaults match DEFAULT_SPAWN_* in rover_sim spawn.launch.py
+        DeclareLaunchArgument("rover_x", default_value="0.0", description="Rover spawn X (m)."),
+        DeclareLaunchArgument("rover_y", default_value="0.0", description="Rover spawn Y (m)."),
+        DeclareLaunchArgument("rover_z", default_value="0.5", description="Rover spawn Z (m)."),
+        DeclareLaunchArgument("rover_yaw", default_value="0.0", description="Rover spawn yaw (rad)."),
 
         # share/indomitus_sim/models itself comes from the package.xml export
         AppendEnvironmentVariable(name="GZ_SIM_RESOURCE_PATH", value=LAUNCH_TMP_DIR),
@@ -268,6 +273,10 @@ def generate_launch_description() -> LaunchDescription:
             _include("rover_sim", "spawn.launch.py", {
                 "sensors": LaunchConfiguration("rover_sensors"),
                 "rover_namespace": LaunchConfiguration("rover_namespace"),
+                "spawn_x": LaunchConfiguration("rover_x"),
+                "spawn_y": LaunchConfiguration("rover_y"),
+                "spawn_z": LaunchConfiguration("rover_z"),
+                "spawn_yaw": LaunchConfiguration("rover_yaw"),
             }),
         ], condition=IfCondition(LaunchConfiguration("rover"))),
 

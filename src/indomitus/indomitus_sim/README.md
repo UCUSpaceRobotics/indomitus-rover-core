@@ -58,12 +58,14 @@ Gazebo + a world + the selected robots - dependencies go one way only: `indomitu
 | `rover` | `true` | Spawn the rover (`rover_sim spawn.launch.py`). |
 | `rover_sensors` | `false` | Simulate the rover's LiDAR scan and ZED2i depth (needed for navigation). |
 | `rover_namespace` | `$ROVER_NAMESPACE` or `rover` | ROS namespace of the rover's nodes and topics. |
+| `rover_x` / `rover_y` / `rover_z` / `rover_yaw` | `0.0` / `0.0` / `0.5` / `0.0` | Rover spawn pose (m, rad). |
 
 **Example:**
 
 ```bash
 ros2 launch indomitus_sim sim.launch.py world:=nav2_test_world rover_sensors:=true
 ros2 launch indomitus_sim sim.launch.py world:=mars_yard map_year:=2025 map_resolution:=low
+ros2 launch indomitus_sim sim.launch.py rover_x:=2.0 rover_yaw:=1.57
 ros2 launch indomitus_sim sim.launch.py rover:=false                  # world only
 ```
 
@@ -80,6 +82,6 @@ A robot's `<robot>_sim/launch/spawn.launch.py` (see `rover_sim`'s as the referen
 - **Rewrites `package://` mesh URIs to absolute `file://` paths** in the URDF handed to Gazebo (`_resolve_package_uris` in `rover_sim`). Gazebo reads its resource path once, at startup, so it can't find meshes of packages it wasn't started with.
 - **Doesn't depend on `indomitus_sim`** - dependencies go one way only.
 
-Then wire it into `indomitus_sim`: an `<exec_depend>` in `package.xml`, and a `<robot>:=` argument with one scoped include in `sim.launch.py`, the same as `rover`.
+Then wire it into `indomitus_sim`: an `<exec_depend>` in `package.xml`, and one scoped include in `sim.launch.py` with arguments prefixed by the robot's name, the same as `rover`: `<robot>`, `<robot>_sensors`, `<robot>_namespace`, `<robot>_x/y/z/yaw`.
 
 Robots that are physically attached (the arm on the rover) stay separate models and are joined in Gazebo by a joint between the two models - e.g. Gazebo's `DetachableJoint` system, with the rover's `main_body_link` as parent and the arm spawned at its mount pose (`0.2 0 0.1`, see `rover_description`'s `rover.urdf.xacro`). Not by `mount_arm`, which builds the arm into the rover's URDF. This is the planned approach, not tested yet.

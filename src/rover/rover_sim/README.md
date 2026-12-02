@@ -20,6 +20,7 @@ Usually started for you by [`indomitus_sim sim.launch.py`](../../indomitus/indom
 | `sensors` | `false` | Simulate the LiDAR scan and ZED2i depth (needed for navigation). |
 | `model_name` | `indomitus_rover` | Name the robot model is spawned under. |
 | `spawn_x` / `spawn_y` / `spawn_z` | `0.0` / `0.0` / `0.5` | Initial spawn coordinates (m). |
+| `spawn_yaw` | `0.0` | Initial spawn yaw (rad). |
 | `rover_namespace` | `$ROVER_NAMESPACE` or `rover` | ROS namespace of the rover nodes/topics. |
 
 Mesh `package://` URIs are rewritten to absolute `file://` paths in the copy of the URDF handed to Gazebo, so the spawn doesn't depend on `GZ_SIM_RESOURCE_PATH` being set before Gazebo started.

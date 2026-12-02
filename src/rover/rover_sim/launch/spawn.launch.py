@@ -32,6 +32,7 @@ DIFF_BAR_CONTROLLER = "diff_bar_effort_controller"
 DEFAULT_SPAWN_X = 0.0
 DEFAULT_SPAWN_Y = 0.0
 DEFAULT_SPAWN_Z = 0.5
+DEFAULT_SPAWN_YAW = 0.0
 
 # sensors:=true - the simulated sensors navigation needs (LiDAR scan + ZED2i depth)
 SENSOR_XACRO_ARGS = {"lidar_simulate_scan": "true", "stereo_camera_simulate_depth": "true"}
@@ -102,6 +103,7 @@ def launch_setup(context, launch_tmp_dir: str) -> list:
             "-x", LaunchConfiguration("spawn_x"),
             "-y", LaunchConfiguration("spawn_y"),
             "-z", LaunchConfiguration("spawn_z"),
+            "-Y", LaunchConfiguration("spawn_yaw"),
         ],
         output="screen",
     )
@@ -148,6 +150,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument("spawn_x", default_value=f"{DEFAULT_SPAWN_X}", description="Initial X coordinate (in meters)."),
         DeclareLaunchArgument("spawn_y", default_value=f"{DEFAULT_SPAWN_Y}", description="Initial Y coordinate (in meters)."),
         DeclareLaunchArgument("spawn_z", default_value=f"{DEFAULT_SPAWN_Z}", description="Initial Z coordinate (in meters)."),
+        DeclareLaunchArgument("spawn_yaw", default_value=f"{DEFAULT_SPAWN_YAW}", description="Initial yaw (in radians)."),
         DeclareLaunchArgument(
             "rover_namespace",
             default_value=EnvironmentVariable("ROVER_NAMESPACE", default_value="rover"),
