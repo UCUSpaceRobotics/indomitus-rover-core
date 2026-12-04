@@ -50,7 +50,8 @@ private:
     rclcpp::Clock::SharedPtr clock_;
     std::string interface_name_;
 
-    /// Only assigned under tx_mutex_; see the class comment.
+    /// Only assigned under tx_mutex_, so close() can't close the fd while
+    /// send() is writing to it (the number could be reused by a new fd).
     std::atomic<int> fd_{-1};
     std::mutex tx_mutex_;
 
