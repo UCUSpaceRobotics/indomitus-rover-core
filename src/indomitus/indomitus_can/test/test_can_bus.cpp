@@ -1,13 +1,9 @@
-// CanBus lifecycle against a real SocketCAN interface.
+// CanBus lifecycle against a SocketCAN interface.
 //
-// These need a CAN interface to bind to and are skipped when none is present,
-// so they run on a developer machine with
-//
-//     sudo modprobe vcan && sudo ip link add dev vcan0 type vcan
-//     sudo ip link set up vcan0
-//
-// and quietly skip in a container that has no networking privileges. Set
-// INDOMITUS_TEST_CAN_IFACE to use something other than vcan0.
+// main() moves the test into its own user + network namespace and creates
+// vcan0 there, so no sudo or manual setup is needed and no real CAN interface
+// (can0 etc.) is even visible to the tests. If the namespace can't be created
+// (e.g. a container whose seccomp profile blocks unshare), the tests skip.
 //
 // The shutdown test is the reason this file exists: a silent bus is the normal
 // state at deactivation (the motors have just been told to stop), and that is
@@ -24,6 +20,19 @@
 #include <string>
 #include <thread>
 
+#include <fcntl.h>
+#include <linux/if_link.h>
+#include <linux/rtnetlink.h>
+#include <net/if.h>
+#include <sched.h>
+#include <sys/prctl.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <csignal>
+#include <cstdio>
+
 #include "indomitus_can/can_bus.hpp"
 
 using indomitus_can::CanBus;
@@ -31,10 +40,77 @@ using namespace std::chrono_literals;
 
 namespace {
 
-std::string test_interface()
+constexpr const char* kIface = "vcan0";
+
+/// Why vcan0 couldn't be set up; empty if it is ready.
+std::string g_setup_error;
+
+std::string test_interface() { return kIface; }
+
+void add_attr(nlmsghdr & nh, size_t cap, unsigned short type, const void * data, size_t len)
 {
-    const char * env = std::getenv("INDOMITUS_TEST_CAN_IFACE");
-    return env ? std::string(env) : std::string("vcan0");
+    auto* rta = reinterpret_cast<rtattr*>(reinterpret_cast<char*>(&nh) + NLMSG_ALIGN(nh.nlmsg_len));
+    rta->rta_type = type;
+    rta->rta_len = RTA_LENGTH(len);
+    if (NLMSG_ALIGN(nh.nlmsg_len) + RTA_ALIGN(rta->rta_len) > cap) {
+        throw std::runtime_error("netlink request too long");
+    }
+    if (len) std::memcpy(RTA_DATA(rta), data, len);
+    nh.nlmsg_len = NLMSG_ALIGN(nh.nlmsg_len) + RTA_ALIGN(rta->rta_len);
+}
+
+/// `ip link add vcan0 up type vcan` over rtnetlink.
+std::string create_vcan()
+{
+    struct {
+        nlmsghdr nh;
+        ifinfomsg ifi;
+        char attrs[256];
+    } req{};
+    req.nh.nlmsg_len = NLMSG_LENGTH(sizeof(ifinfomsg));
+    req.nh.nlmsg_type = RTM_NEWLINK;
+    req.nh.nlmsg_flags = NLM_F_REQUEST | NLM_F_CREATE | NLM_F_EXCL | NLM_F_ACK;
+    req.ifi.ifi_family = AF_UNSPEC;
+    req.ifi.ifi_flags = IFF_UP;
+    req.ifi.ifi_change = IFF_UP;
+
+    add_attr(req.nh, sizeof(req), IFLA_IFNAME, kIface, std::strlen(kIface) + 1);
+    auto* linkinfo = reinterpret_cast<rtattr*>(reinterpret_cast<char*>(&req) + req.nh.nlmsg_len);
+    add_attr(req.nh, sizeof(req), IFLA_LINKINFO, nullptr, 0);
+    add_attr(req.nh, sizeof(req), IFLA_INFO_KIND, "vcan", 4);
+    linkinfo->rta_len = static_cast<unsigned short>(
+        reinterpret_cast<char*>(&req) + req.nh.nlmsg_len - reinterpret_cast<char*>(linkinfo));
+
+    const int fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
+    if (fd < 0) return std::string("netlink socket: ") + std::strerror(errno);
+
+    std::string err;
+    char buf[1024];
+    if (::send(fd, &req, req.nh.nlmsg_len, 0) < 0) {
+        err = std::string("netlink send: ") + std::strerror(errno);
+    } else if (const ssize_t n = ::recv(fd, buf, sizeof(buf), 0); n < 0) {
+        err = std::string("netlink recv: ") + std::strerror(errno);
+    } else {
+        const auto* ack = reinterpret_cast<const nlmsghdr*>(buf);
+        const auto* e = static_cast<const nlmsgerr*>(NLMSG_DATA(ack));
+        if (ack->nlmsg_type == NLMSG_ERROR && e->error != 0) {
+            err = std::string("creating vcan0: ") + std::strerror(-e->error);
+        }
+    }
+    ::close(fd);
+    return err;
+}
+
+/// creates netns in linux for vcan0 tests
+std::string setup_private_vcan()
+{
+    if (unshare(CLONE_NEWUSER | CLONE_NEWNET) != 0) {
+        const std::string userns_err = std::strerror(errno);
+        if (unshare(CLONE_NEWNET) != 0) {
+            return "unshare: " + userns_err + " (user+net), " + std::strerror(errno) + " (net)";
+        }
+    }
+    return create_vcan();
 }
 
 std::unique_ptr<CanBus> make_bus()
@@ -51,6 +127,9 @@ class CanBusTest : public ::testing::Test
 protected:
     void SetUp() override
     {
+        if (!g_setup_error.empty()) {
+            GTEST_SKIP() << "no private vcan0: " << g_setup_error;
+        }
         bus_ = make_bus();
         if (!bus_->open(test_interface())) {
             GTEST_SKIP() << "no CAN interface '" << test_interface() << "' available";
@@ -69,7 +148,7 @@ TEST_F(CanBusTest, StopRxReturnsOnASilentBus) {
     std::promise<void> stopped;
     auto done = stopped.get_future();
 
-    CanBus * raw = bus_.get();
+    CanBus* raw = bus_.get();
     std::thread stopper([raw, &stopped]() {
         raw->stop_rx();
         stopped.set_value();
@@ -96,7 +175,7 @@ TEST_F(CanBusTest, CloseWithoutStopRxIsSafe) {
     std::promise<void> closed;
     auto done = closed.get_future();
 
-    CanBus * raw = bus_.get();
+    CanBus* raw = bus_.get();
     std::thread closer([raw, &closed]() {
         raw->close();          // must stop the RX thread itself
         closed.set_value();
@@ -150,7 +229,7 @@ TEST_F(CanBusTest, SendSucceedsOnAnOpenBus) {
 }
 
 TEST_F(CanBusTest, LoopbackFramesReachTheCallback) {
-    // Two sockets on the same vcan: what one sends, the other receives. This
+    // Two sockets on the same vcan0: what one sends, the other receives. This
     // is also the only cheap check that the non-blocking RX path actually
     // drains the queue rather than waiting for a second wakeup per frame.
     auto sender = make_bus();
@@ -176,8 +255,22 @@ TEST_F(CanBusTest, LoopbackFramesReachTheCallback) {
     EXPECT_EQ(received.load(), kFrames);
 }
 
-int main(int argc, char ** argv)
+int main(int argc, char** argv)
 {
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+    // netns requires one-threaded program, so we create it using fork
+    const pid_t child = fork();
+    if (child < 0) {
+        std::perror("fork");
+        return 1;
+    }
+    if (child == 0) {
+        prctl(PR_SET_PDEATHSIG, SIGKILL);   // don't outlive a killed test run
+        g_setup_error = setup_private_vcan();
+        ::testing::InitGoogleTest(&argc, argv);
+        return RUN_ALL_TESTS();
+    }
+
+    int status = 0;
+    while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 }

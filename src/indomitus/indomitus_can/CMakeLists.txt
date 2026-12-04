@@ -36,8 +36,8 @@ ament_export_dependencies(rclcpp)
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
 
-  # Socket lifecycle. Skips itself when no CAN interface is available, so it is
-  # a no-op in a container without vcan rather than a failure.
+  # Socket lifecycle on a vcan0 the test creates in its own network namespace
+  # (no sudo); skips if the namespace can't be created.
   ament_add_gtest(test_can_bus
     test/test_can_bus.cpp
     TIMEOUT 60
