@@ -3,7 +3,8 @@
 // main() moves the test into its own user + network namespace and creates
 // vcan0 there, so no sudo or manual setup is needed and no real CAN interface
 // (can0 etc.) is even visible to the tests. If the namespace can't be created
-// (e.g. a container whose seccomp profile blocks unshare), the tests skip.
+// (e.g. a container whose seccomp profile blocks unshare) or the kernel has no
+// vcan module, the tests skip.
 //
 // The shutdown test is the reason this file exists: a silent bus is the normal
 // state at deactivation (the motors have just been told to stop), and that is
