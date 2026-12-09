@@ -215,6 +215,7 @@ Visualization tooling.
 > *New subtree — descriptions below are inferred from package/file names only; please confirm and expand.*
 
 - **`arm_bringup`** — real top-level arm bringup (`arm.launch.py`): MoveIt (`move_group`) + `moveit_servo`, controllers, CAN peripherals, and (optionally) the on-rover half of gamepad teleop, all headless — no `rviz2`/`joint_state_publisher_gui` anywhere in this package.
+- **`arm_diagnostics`** (Python) — optional joint load logging (`joint_load_logger_node`): measured torque (Nm), angle and speed of every arm joint from `/arm/joint_states` into one CSV file per run; see [arm diagnostics](../arm/arm_diagnostics.md)
 - **`arm_description`** — arm URDF/xacro (`arm_macro.xacro`, `arm_standalone.urdf.xacro`) and meshes (base, forearm, mount, shoulder, wrist_1, wrist_2, jaw_gripper)
 - **`arm_hardware_interface`** — ros2_control hardware plugin for the real arm (`plugins.xml`)
 - **`arm_moveit_config`** — MoveIt2 configuration only: SRDF, kinematics, joint limits, controllers, Servo config; Setup-Assistant-generated launch files (`move_group`, controller spawning, virtual joint TFs, setup assistant, warehouse DB). No `rviz2` dependency and no hand-written bringup/CAN logic — that lives in `arm_bringup` now, kept separate so this package stays safe to regenerate.

@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>arm_diagnostics</name>
+  <version>0.0.0</version>
+  <description>
+    Diagnostics for the arm. Optional joint load logging: records the measured
+    torque (Nm), angle and speed of every arm joint from /arm/joint_states into
+    one CSV file per run, written off the ROS executor so it never blocks control.
+  </description>
+  <maintainer email="indomitus@ucu.edu.ua">UCUSpaceRobotics</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

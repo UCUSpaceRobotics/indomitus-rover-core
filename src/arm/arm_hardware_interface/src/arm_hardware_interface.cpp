@@ -268,6 +268,7 @@ hardware_interface::CallbackReturn ArmCanSystem::init_from_info(
     joint_velocity_command_.fill(0.0);
     joint_position_state_.fill(0.0);
     joint_velocity_state_.fill(0.0);
+    joint_effort_state_.fill(0.0);
     hw_position_states_.fill(0.0);
     hw_velocity_states_.fill(0.0);
     feedback_seen_.fill(false);
@@ -370,6 +371,7 @@ std::vector<hardware_interface::StateInterface> ArmCanSystem::export_state_inter
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         state_interfaces.emplace_back(joint_names_[i], hardware_interface::HW_IF_POSITION, &joint_position_state_[i]);
         state_interfaces.emplace_back(joint_names_[i], hardware_interface::HW_IF_VELOCITY, &joint_velocity_state_[i]);
+        state_interfaces.emplace_back(joint_names_[i], hardware_interface::HW_IF_EFFORT, &joint_effort_state_[i]);
     }
     return state_interfaces;
 }
@@ -524,6 +526,10 @@ hardware_interface::return_type ArmCanSystem::read(const rclcpp::Time&, const rc
     std::lock_guard<std::mutex> lock(feedback_mutex_);
     joint_position_state_ = hw_position_states_;
     joint_velocity_state_ = hw_velocity_states_;
+    // Measured motor torque, sign-aligned with the URDF joint like velocity above.
+    for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
+        joint_effort_state_[i] = static_cast<double>(last_torque_nm_[i]) * joint_directions_[i];
+    }
     return hardware_interface::return_type::OK;
 }
 

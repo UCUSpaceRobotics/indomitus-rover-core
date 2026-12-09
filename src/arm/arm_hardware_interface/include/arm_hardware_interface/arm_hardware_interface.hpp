@@ -127,6 +127,7 @@ private:
     std::array<double, NUM_JOINTS> joint_velocity_command_{};
     std::array<double, NUM_JOINTS> joint_position_state_{};
     std::array<double, NUM_JOINTS> joint_velocity_state_{};
+    std::array<double, NUM_JOINTS> joint_effort_state_{};   // measured torque, Nm, URDF sign
 
     // RX-thread shadow buffers (URDF frame) + liveness flags
     std::array<double, NUM_JOINTS> hw_position_states_{};

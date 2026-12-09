@@ -45,6 +45,7 @@
 - [Scripts](#scripts)
   - [Deployment Script](#deployment-script)
   - [Script to Enter Containers](#script-to-enter-containers)
+- [Arm Joint Load Logging](#arm-joint-load-logging)
 - [Testing](#testing)
 
 
@@ -67,6 +68,7 @@ This file provides all necessary documentation for basic work with the project. 
 - [Networking](docs/networking/ssh.md) — SSH connection
 - [Software](docs/software/) — launch, nodes, testing, gazebo
 - [Arm teleop](docs/arm/arm_teleop.md) — keyboard / gamepad Cartesian Servo
+- [Arm diagnostics](docs/arm/arm_diagnostics.md) — joint load (torque) logging to CSV
 - [Arm sim](docs/arm/arm_sim.md) — RViz / MoveIt visualization, arm-only launch modes
 - [Panel Simulation](docs/panel/panel_sim.md) — switch panel launch modes, combined rover+arm+panel sim
 - [Testing](docs/software/testing.md) — code testing and test creation
@@ -362,6 +364,21 @@ Enter the **remote** rover container:
 ```
 
 > **Note:** For further details, refer to [enter_container.md](docs/scripts/enter_container.md).
+
+
+---
+
+
+## Arm Joint Load Logging
+
+Optional, off by default. Records the measured torque (N·m), angle and speed of every arm joint, one CSV file per run:
+
+```bash
+ros2 launch arm_bringup arm.launch.py use_fake_hardware:=false log:=true
+ros2 launch arm_bringup arm.launch.py use_fake_hardware:=false log:=true log_dir:=/path/to/logs   # choose the folder
+```
+
+Files are named `arm_log_YYYY-MM-DD_HH-MM-SS.csv` (runs never overwrite each other) and go to `logs/` by default (`/work/logs` in the dev container, so they appear in the repo folder on the host). Writing happens in a separate thread and does not block arm control. Details: [arm_diagnostics.md](docs/arm/arm_diagnostics.md).
 
 
 ---

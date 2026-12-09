@@ -259,6 +259,26 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
     )
 
+    declare_log_cmd = DeclareLaunchArgument(
+        "log",
+        default_value="false",
+        description="Save per-joint load (Nm), angle and speed to one CSV file per run.",
+    )
+    declare_log_dir_cmd = DeclareLaunchArgument(
+        "log_dir",
+        default_value="",
+        description="Folder for the joint load CSV logs. Empty = default logs/ folder.",
+    )
+    # Inside arm_group on purpose: the relative joint_states topic then
+    # resolves to /arm/joint_states, like everything else of the arm.
+    joint_load_logger = Node(
+        package="arm_diagnostics",
+        executable="joint_load_logger_node",
+        output="screen",
+        parameters=[{"log_dir": LaunchConfiguration("log_dir")}],
+        condition=IfCondition(LaunchConfiguration("log")),
+    )
+
     demo_launch = generate_demo_launch(moveit_config)
 
     # Gripper controllers aren't spawned by generate_demo_launch(); only jaw
@@ -347,6 +367,7 @@ def generate_launch_description() -> LaunchDescription:
         arm_motion_lock_server,
         forward_spawner,
         collision_link_reporter,
+        joint_load_logger,
         gripper_both_spawner,
         gripper_right_only_spawner,
         end_effector_can_include,
@@ -365,6 +386,8 @@ def generate_launch_description() -> LaunchDescription:
     ld.add_action(declare_bring_up_gamepad_cmd)
     ld.add_action(declare_home_pose_name_cmd)
     ld.add_action(declare_activity_indicator_pre_delay_sec_cmd)
+    ld.add_action(declare_log_cmd)
+    ld.add_action(declare_log_dir_cmd)
     ld.add_action(arm_group)
     ld.add_action(gamepad_servo_include)
 
