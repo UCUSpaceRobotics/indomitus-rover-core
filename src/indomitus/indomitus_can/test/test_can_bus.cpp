@@ -266,6 +266,10 @@ int main(int argc, char** argv)
     if (child == 0) {
         prctl(PR_SET_PDEATHSIG, SIGKILL);   // don't outlive a killed test run
         g_setup_error = setup_private_vcan();
+        if (!g_setup_error.empty()) {
+            // Humble's gtest (1.10) doesn't print GTEST_SKIP() messages
+            std::fprintf(stderr, "[test_can_bus] skipping, no private vcan0: %s\n", g_setup_error.c_str());
+        }
         ::testing::InitGoogleTest(&argc, argv);
         return RUN_ALL_TESTS();
     }

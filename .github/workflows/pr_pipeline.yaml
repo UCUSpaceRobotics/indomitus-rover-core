@@ -199,6 +199,8 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
+      # test_can_bus: unshare + private vcan0 (default seccomp blocks unshare)
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN
 
     env:
       ROS_DISTRO: humble
