@@ -122,7 +122,8 @@ def _launch_setup(context: LaunchContext) -> List[Action]:
     })
 
     scan_filter_launch = include_launch("rover_sensors", "scan_filter.launch.py", {
-        "config_path": scan_filter_params_file_val
+        "config_path": scan_filter_params_file_val,
+        "use_sim_time": use_sim_time_str,
     })
 
     if use_sim_time:
@@ -194,6 +195,7 @@ def _launch_setup(context: LaunchContext) -> List[Action]:
                         include_launch("rover_navigation", "nav2.launch.py", {
                             "use_sim_time": use_sim_time_str,
                             "cmd_vel_topic": "cmd_vel_nav",
+                            "rover_namespace": namespace_val,
                             "params_file": nav2_params_file_val,
                         }),
                     ]),

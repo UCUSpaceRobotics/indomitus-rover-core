@@ -26,6 +26,13 @@ def generate_launch_description():
         description="Namespace to prevent topic collisions",
     )
 
+    use_sim_time_val = LaunchConfiguration("use_sim_time")
+    use_sim_time_arg = DeclareLaunchArgument(
+        "use_sim_time",
+        default_value="false",
+        description="Use the Gazebo clock.",
+    )
+
     custom_config_file_present = NotEqualsSubstitution(config_file_val, "")
     config_file = IfElseSubstitution(
         custom_config_file_present,
@@ -36,6 +43,7 @@ def generate_launch_description():
     return LaunchDescription([
         config_file_arg,
         namespace_arg,
+        use_sim_time_arg,
 
         Node(
             package="laser_filters",
@@ -43,6 +51,6 @@ def generate_launch_description():
             name="laser_filter_node",
             namespace=namespace_val,
             output="screen",
-            parameters=[config_file],
+            parameters=[config_file, {"use_sim_time": use_sim_time_val}],
         ),
     ])

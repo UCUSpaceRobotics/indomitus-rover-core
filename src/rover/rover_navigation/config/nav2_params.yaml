@@ -266,7 +266,9 @@
         mark_threshold: 2
         observation_sources: scan
         scan:
-          topic: rplidar/scan_filtered
+          # Filled in by nav2.launch.py. A relative topic here would resolve under
+          # the costmap node (/rover/local_costmap/...), not the rover namespace.
+          topic: <rover_namespace>/rplidar/scan_filtered
           sensor_frame: laser_link
           max_obstacle_height: 2.0
           min_obstacle_height: 0.3
@@ -280,7 +282,7 @@
       slope_layer:
         plugin: "rover_costmap_plugins::SlopeLayer"
         enabled: true
-        cloud_topic: "zed2i/points"
+        cloud_topic: "<rover_namespace>/zed2i/points"
         base_frame: "base_footprint"
         grid_resolution: 0.25
         grid_range: 4.0
@@ -345,7 +347,7 @@
         combination_method: 0
         observation_sources: scan
         scan:
-          topic: rplidar/scan_filtered
+          topic: <rover_namespace>/rplidar/scan_filtered
           sensor_frame: laser_link
           max_obstacle_height: 2.0
           min_obstacle_height: 0.2
@@ -369,7 +371,7 @@
         # Area repainted each cycle. Keep >= the obstacle layer's
         # raytrace_max_range, or its clearing wins over remembered terrain.
         persist_update_range: 6.0
-        cloud_topic: "zed2i/points"
+        cloud_topic: "<rover_namespace>/zed2i/points"
         base_frame: "base_footprint"
         grid_resolution: 0.25
         grid_range: 4.0
