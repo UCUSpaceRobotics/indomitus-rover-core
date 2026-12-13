@@ -11,6 +11,12 @@ def make_controller_spawners(context):
     yaml_path = LaunchConfiguration('controllers_yaml').perform(context)
     controllers = LaunchConfiguration('controllers').perform(context).split()
     inactive = set(LaunchConfiguration('inactive_controllers').perform(context).split())
+    # In sim the controller manager runs in Gazebo's step, which can stall for
+    # longer than the default 5 s switch timeout while the world loads. The call
+    # timeout must be longer, or the spawner retries a switch that already went
+    # through and fails on it.
+    use_sim = LaunchConfiguration('use_sim').perform(context).lower() == 'true'
+    switch_args = ['--switch-timeout', '30', '--service-call-timeout', '40'] if use_sim else []
 
     # One spawner per group, not per controller: with --unload-on-kill each
     # spawner stays alive until Ctrl+C, then unloads its controllers - so the
@@ -27,7 +33,8 @@ def make_controller_spawners(context):
         spawners.append(Node(
             package='controller_manager',
             executable='spawner',
-            arguments=[*names, '--param-file', yaml_path, '--unload-on-kill', *extra_args],
+            arguments=[*names, '--param-file', yaml_path, '--unload-on-kill',
+                       *switch_args, *extra_args],
             output='screen',
         ))
     return spawners

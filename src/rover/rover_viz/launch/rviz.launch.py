@@ -82,6 +82,7 @@ def launch_nodes(context: LaunchContext,
             name='rviz2',
             output='screen',
             arguments=rviz_args,
+            parameters=[{'use_sim_time': use_sim}],
             additional_env=rviz_env,
         ))
 

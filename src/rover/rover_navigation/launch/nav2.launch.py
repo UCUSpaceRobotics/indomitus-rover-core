@@ -5,8 +5,14 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration, NotEqualsSubstitution, IfElseSubstitution
+from launch.substitutions import (
+    EnvironmentVariable,
+    IfElseSubstitution,
+    LaunchConfiguration,
+    NotEqualsSubstitution,
+)
 from launch_ros.actions import Node
+from nav2_common.launch import ReplaceString, RewrittenYaml
 
 
 def generate_launch_description():
@@ -31,6 +37,13 @@ def generate_launch_description():
         description="The topic Nav2 will publish its velocity commands to. Defaults to cmd_vel_nav for twist_mux routing.",
     )
 
+    namespace_val = LaunchConfiguration("rover_namespace")
+    namespace_arg = DeclareLaunchArgument(
+        "rover_namespace",
+        default_value=EnvironmentVariable("ROVER_NAMESPACE", default_value="rover"),
+        description="Rover namespace, replaces <rover_namespace> in the costmap sensor topics.",
+    )
+
     nav2_params_file_val = LaunchConfiguration("params_file") 
     nav2_params_file_arg = DeclareLaunchArgument(
         "params_file",
@@ -39,10 +52,19 @@ def generate_launch_description():
     )
 
     is_params_file_present = NotEqualsSubstitution(nav2_params_file_val, "")
-    nav2_config = IfElseSubstitution(
-        is_params_file_present,
-        if_value=nav2_params_file_val,
-        else_value=nav2_default_config,
+    # The costmaps are separate nodes (<server>/<name>_costmap) that only read
+    # the file, so use_sim_time has to be rewritten in it, not passed per node.
+    nav2_config = RewrittenYaml(
+        source_file=ReplaceString(
+            source_file=IfElseSubstitution(
+                is_params_file_present,
+                if_value=nav2_params_file_val,
+                else_value=nav2_default_config,
+            ),
+            replacements={"<rover_namespace>": ("/", namespace_val)},
+        ),
+        param_rewrites={"use_sim_time": use_sim_time_val},
+        convert_types=True,
     )
 
     lc_navigation = [
@@ -56,6 +78,7 @@ def generate_launch_description():
     return LaunchDescription([
         use_sim_time_arg,
         cmd_vel_topic_arg,
+        namespace_arg,
         nav2_params_file_arg,
 
         Node(
