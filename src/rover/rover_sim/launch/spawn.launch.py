@@ -120,7 +120,12 @@ def launch_setup(context, launch_tmp_dir: str) -> list:
                 Node(
                     package="controller_manager",
                     executable="spawner",
-                    arguments=[DIFF_BAR_CONTROLLER, "--param-file", controllers_yaml_path],
+                    # Gazebo may not step yet while the world loads; the default
+                    # 5 s switch timeout then leaves the controller inactive. The
+                    # call timeout must be longer, or the spawner retries a switch
+                    # that already went through and fails on it.
+                    arguments=[DIFF_BAR_CONTROLLER, "--param-file", controllers_yaml_path,
+                               "--switch-timeout", "30", "--service-call-timeout", "40"],
                     output="screen",
                 ),
             ]),
