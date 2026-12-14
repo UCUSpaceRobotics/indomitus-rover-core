@@ -223,6 +223,16 @@ CMD ["bash"]
 FROM base AS prod
 ARG ROBOT_META
 
+# TEMPORARY, for testing the traversability model (UCUSpaceRobotics/traversability-costmap,
+# ros2/rover_traversability): PyTorch built for JetPack 6 / CUDA 12.8 (Jetson only, no aarch64 wheel on PyPI).
+# pip also installs a new setuptools, which breaks every colcon build here (old apt packaging), so remove it
+# again: apt's setuptools 59.6 comes back and torch still imports.
+RUN if [ "$(uname -m)" = "aarch64" ]; then \
+        pip3 install --no-cache-dir --index-url https://pypi.jetson-ai-lab.io/jp6/cu128/+simple \
+            --extra-index-url https://pypi.org/simple torch==2.6.0 torchvision==0.21.0 \
+        && pip3 uninstall -y setuptools; \
+    fi
+
 COPY --from=cacher /extracted_xmls/ ${WS}/src/
 
 # Dependencies of indomitus_robot only: no simulation and visualization.
