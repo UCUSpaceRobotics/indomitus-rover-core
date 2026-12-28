@@ -31,6 +31,9 @@ Keep the template's headings, order and `<!-- -->` comments. Don't add sections.
 
 - English, short bullet points, no prose. Files, packages and commands in backticks.
 - Description: 1-3 bullets, what and why.
+- Task: first bullet of Description, `- Task: [OP#138](https://indomitus-ucu.space/work_packages/138)`.
+  - Take the OpenProject number from the user, the commits (`OP#138`) or the branch name. If there is none, ask; never guess. No task: leave the bullet out.
+  - Always write `OP#138`, not `#138`: GitHub turns `#138` into a link to its own issue or PR.
 - Type of Change: tick only what applies. Removed launch arguments or renamed topics, nodes, controllers = breaking change.
 - Changes Made: grouped by package or area.
 - Testing: tick only what was really done in this conversation or confirmed by the user. Never guess.
