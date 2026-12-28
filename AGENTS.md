@@ -4,7 +4,7 @@ ROS 2 workspace of the Indomitus Mars rover and its arm.
 
 ## Environment
 - ROS 2 Humble in Docker. Run `colcon` and `ros2` inside the `rover_dev` container (workspace `/opt/ws`), unless the user has their own setup
-- Before changing or setting up the environment, read the Docker section of `README.md` and `docker/README.md`
+- Before changing or setting up the environment or Docker images, read `docs/development/environment.md`
 
 ## Commands
 - Build: `colcon build --symlink-install --packages-select <pkg> && source install/setup.bash`
