@@ -1,6 +1,8 @@
 
 # Docker
 
+Images, versions and how to start the container: [environment.md](../docs/development/environment.md)
+
 ## !!!ATTENTION!!!
 
 > Each user may need to set up `docker-compose` individually — drivers and dependencies vary by platform.

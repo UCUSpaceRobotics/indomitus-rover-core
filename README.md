@@ -63,6 +63,7 @@
 ## Documentation
 This file provides all necessary documentation for basic work with the project. For more details, you may refer to the other docs:
 
+- [Development environment](docs/development/environment.md) — Docker images, versions, starting the container
 - [Hardware](docs/hardware/can_bus.md) — CAN bus wiring
 - [Networking](docs/networking/ssh.md) — SSH connection
 - [Software](docs/software/) — launch, nodes, testing, gazebo
