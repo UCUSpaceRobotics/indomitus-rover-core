@@ -28,7 +28,8 @@ def launch_nodes(context: LaunchContext,
                  ) -> List[Node]:
     kwargs = {k: perform_substitutions(context, [v]) for k, v in substitutions.items()}
 
-    use_sim   = kwargs.get('use_sim',   'false').lower() == 'true'
+    use_sim_time = kwargs.get('use_sim_time', 'false').lower() == 'true'
+    start_publishers = kwargs.get('start_publishers', 'false').lower() == 'true'
     use_nav   = kwargs.get('use_nav',   'false').lower() == 'true'
     use_rviz  = kwargs.get('use_rviz',  'true').lower()  == 'true'
     use_joint_gui = kwargs.get('use_joint_state_publisher_gui', 'true').lower() == 'true'
@@ -38,9 +39,9 @@ def launch_nodes(context: LaunchContext,
 
     nodes = []
 
-    # When running alongside the simulator, robot_state_publisher and
-    # joint_state_publisher are already started by the sim launch file.
-    if not use_sim:
+    # The rover and the simulator already publish the robot description, joint
+    # states and TF; a second set of publishers would conflict with them.
+    if start_publishers:
         urdf_string = urdf({'use_stereo_camera': use_stereo_camera})
         nodes.append(Node(
             package='robot_state_publisher',
@@ -82,7 +83,7 @@ def launch_nodes(context: LaunchContext,
             name='rviz2',
             output='screen',
             arguments=rviz_args,
-            parameters=[{'use_sim_time': use_sim}],
+            parameters=[{'use_sim_time': use_sim_time}],
             additional_env=rviz_env,
         ))
 
@@ -92,8 +93,13 @@ def launch_nodes(context: LaunchContext,
 def generate_launch_description():
     return LaunchDescription([
         launch.actions.DeclareLaunchArgument(
-            'use_sim', default_value='false',
-            description='Skip robot_state_publisher and joint_state_publisher when running with the simulator.',
+            'use_sim_time', default_value='false',
+            description='Use the Gazebo clock. Enable only with the simulator.',
+        ),
+        launch.actions.DeclareLaunchArgument(
+            'start_publishers', default_value='false',
+            description='Start robot_state_publisher and joint_state_publisher. Enable only to '
+                        'preview the model without a running rover or simulator.',
         ),
         launch.actions.DeclareLaunchArgument(
             'use_nav', default_value='false',
@@ -105,7 +111,8 @@ def generate_launch_description():
         ),
         launch.actions.DeclareLaunchArgument(
             'use_joint_state_publisher_gui', default_value='true',
-            description='Use joint_state_publisher_gui instead of joint_state_publisher.',
+            description='Use joint_state_publisher_gui instead of joint_state_publisher '
+                        '(with start_publishers:=true).',
         ),
         launch.actions.DeclareLaunchArgument(
             'use_stereo_camera', default_value='true',
@@ -125,7 +132,9 @@ def generate_launch_description():
             launch.actions.OpaqueFunction(
                 function=launch_nodes,
                 kwargs={
-                    'use_sim':   launch.substitutions.LaunchConfiguration('use_sim'),
+                    'use_sim_time': launch.substitutions.LaunchConfiguration('use_sim_time'),
+                    'start_publishers': launch.substitutions.LaunchConfiguration(
+                        'start_publishers'),
                     'use_nav':   launch.substitutions.LaunchConfiguration('use_nav'),
                     'use_rviz':  launch.substitutions.LaunchConfiguration('use_rviz'),
                     'use_joint_state_publisher_gui': launch.substitutions.LaunchConfiguration(

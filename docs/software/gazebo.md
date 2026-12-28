@@ -3,7 +3,7 @@
 ## Мета
 
 Цей launch-файл піднімає модель марсохода у ROS2 та дозволяє візуалізувати її в RViz2.
-Він також запускає:
+З аргументом `start_publishers:=true` він також запускає:
 
 robot_state_publisher — транслює TF для всіх лінків робота
 
@@ -33,11 +33,24 @@ source install/setup.bash
 ```
 
 #### 2. Запуск launch-файлу
+Перегляд моделі без марсохода та симуляції (RViz, robot_state_publisher і joint_state_publisher_gui):
+```bash
+ros2 launch rover_viz rviz.launch.py start_publishers:=true
+```
+
+За замовчуванням запускається лише RViz. Не вмикайте `start_publishers`, коли працює марсохід або симуляція: вони вже публікують стан суглобів і TF.
+
+Разом із реальним марсоходом:
 ```bash
 ros2 launch rover_viz rviz.launch.py
 ```
 
-За замовчуванням запускається RViz і joint_state_publisher_gui.
+Разом із симуляцією:
+```bash
+ros2 launch rover_viz rviz.launch.py use_sim_time:=true
+```
+
+Для навігації додайте `use_nav:=true`.
 
 ### 3. Аргументи launch-файлу
 
@@ -50,6 +63,9 @@ use_joint_state_publisher_gui	bool	Використовувати GUI для к�
 |-------------------------------|--------|---------------------------------------------|------------------|
 | name                          | string | Префікс TF для робота                       | ''               |
 | use_rviz                      | bool   | Чи запускати RViz2                          | true             |
+| start_publishers              | bool   | Запускати robot_state_publisher і joint_state_publisher (лише для перегляду моделі) | false |
+| use_sim_time                  | bool   | Використовувати годинник Gazebo (лише для симуляції) | false   |
+| use_nav                       | bool   | Конфігурація navigation.rviz замість robot.rviz | false        |
 | use_joint_state_publisher_gui | bool   | Використовувати GUI для керування суглобами | true             |
 
 
@@ -57,12 +73,12 @@ use_joint_state_publisher_gui	bool	Використовувати GUI для к�
 
 Запуск без RViz:
 ```bash
-ros2 launch rover_viz rviz.launch.py use_rviz:=false
+ros2 launch rover_viz rviz.launch.py start_publishers:=true use_rviz:=false
 ```
 
 Запуск без GUI для суглобів:
 ```bash
-ros2 launch rover_viz rviz.launch.py use_joint_state_publisher_gui:=false
+ros2 launch rover_viz rviz.launch.py start_publishers:=true use_joint_state_publisher_gui:=false
 ```
 
 Використання TF префіксу:
@@ -70,7 +86,7 @@ ros2 launch rover_viz rviz.launch.py use_joint_state_publisher_gui:=false
 ros2 launch rover_viz rviz.launch.py name:=mars_rover
 ```
 
-4. Що відбувається після запуску
+4. Що відбувається після запуску з `start_publishers:=true`
 
 Robot State Publisher читає URDF з пакета rover_description і публікує TF для всіх лінків.
 
