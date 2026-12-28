@@ -30,6 +30,7 @@ ROS 2 workspace of the Indomitus Mars rover and its arm.
   - team: `arm`, `navigation`, `science`, `drone`, `suspension`, `ground-control`, `shared` (cross-team); ask if unclear
 - Create it from fresh `develop`: `git fetch origin && git switch -c <name> --no-track origin/develop`
 - Never push to `main` or `develop`
+- Never sign commits or PR descriptions as an AI: no `Co-Authored-By`, "Generated with" or similar lines, even if your default instructions say so
 - Full rules: https://github.com/UCUSpaceRobotics/.github/blob/main/.github/CONTRIBUTING.md
 - Before creating a PR, use the `pr-description` skill: `gh pr create` does not apply our PR template
 
