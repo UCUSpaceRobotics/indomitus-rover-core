@@ -24,7 +24,7 @@ on the panel itself.
    ```bash
    xhost +local:docker
    ```
-2. **Build and start the container:** see the [Docker](../../README.md#docker) section of the README.
+2. **Build and start the container:** see [Development environment](../development/environment.md).
 3. **Run the launch file:**
    ```bash
    ros2 launch panel_bringup panel_standalone.launch.py
@@ -50,5 +50,5 @@ gz sim --version
 ```
 
 If it doesn't say Harmonic, pull/rebuild a current image (see
-[Image Tags](../../README.md#image-tags)) and retest before trusting these
+[Image Tags](../development/environment.md#images)) and retest before trusting these
 launch files or documenting their behavior here.

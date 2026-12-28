@@ -17,7 +17,8 @@
   - `develop-dev`, `main-dev`: latest build of the branch
   - `<version>-dev`, e.g. `1.0.3-dev`: a fixed version
   - `<branch>-dev`: any other branch, `/` becomes `-`
-  - the same with `-prod` for the Jetson
+  - the same with `-prod` for the Jetson, plus `latest-prod`: latest build of `main`
+  - `local-dev`, `local-prod`: built locally
 
 ## Start
 
@@ -30,6 +31,13 @@ IMAGE_TAG=develop-dev docker compose up -d
 docker exec -it rover_dev bash
 ```
 
+In the container, build the workspace:
+
+```bash
+cd /opt/ws && colcon build --symlink-install && source install/setup.bash
+```
+
+- The container uses the code of the branch checked out on your machine
 - Compose never pulls images itself: run `docker pull` again to update
 - Without `IMAGE_TAG`, compose uses the locally built `local-dev` image (`docker compose build`)
 
