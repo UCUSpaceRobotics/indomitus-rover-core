@@ -38,9 +38,9 @@ ROS 2 workspace of the Indomitus Mars rover and its arm.
 - Keep documentation short: bullet points, no long prose
 
 ## Git
-- Branch name: `{type}/{team}/{description}`, e.g. `bugfix/navigation/costmap-topics`
+- Branch name: `{type}/{team}/{description}`, e.g. `bugfix/rover/costmap-topics`
   - type: `feature`, `bugfix`, `refactor`, `experiment`, `hotfix`, `chore`, `docs`
-  - team: `arm`, `navigation`, `science`, `drone`, `suspension`, `ground-control`, `shared` (cross-team); ask if unclear
+  - team: `rover`, `manipulator`, `science`, `drone`, `ground-control`, `test-team`, `shared` (cross-team); ask if unclear
 - Create it from fresh `develop`: `git fetch origin && git switch -c <name> --no-track origin/develop`
 - Do not commit or push until the user asks: leave the changes for them to review first
 - Never push to `main` or `develop`
