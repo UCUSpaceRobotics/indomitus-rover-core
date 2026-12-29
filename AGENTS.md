@@ -20,7 +20,7 @@ ROS 2 workspace of the Indomitus Mars rover and its arm.
 ### Shared (`src/indomitus/`)
 - Code used by both the rover and the arm lives here
 - After changing `indomitus_interfaces`, rebuild the packages that use it: `colcon build --symlink-install --packages-above indomitus_interfaces`
-- Packages that run on the robot never depend on `*_sim` packages: simulation is not deployed
+- Packages that run on the robot never depend on `*_sim` or `*_viz` packages: simulation and visualization are not deployed
 - Every TF transform has exactly one publisher. Before changing TF, read `docs/software/tf_ownership.md`
 - Before changing IP addresses or network setup, read `docs/networking/communication.md`
 
