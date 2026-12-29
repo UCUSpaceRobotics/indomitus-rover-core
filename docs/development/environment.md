@@ -15,7 +15,7 @@
 - All versions, with ready `docker pull` commands: [Releases](https://github.com/UCUSpaceRobotics/indomitus-rover-core/releases)
 - Tags:
   - `develop-dev`, `main-dev`: latest build of the branch
-  - `<version>-dev`, e.g. `1.0.3-dev`: a fixed version
+  - `<version>-dev`: a fixed version, e.g. `1.0.3-dev` (from `main`) or `1.0.4-dev.6-dev` (from `develop`)
   - `<branch>-dev`: any other branch, `/` becomes `-`
   - the same with `-prod` for the Jetson, plus `latest-prod`: latest build of `main`
   - `local-dev`, `local-prod`: built locally
