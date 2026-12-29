@@ -50,5 +50,5 @@ gz sim --version
 ```
 
 If it doesn't say Harmonic, pull/rebuild a current image (see
-[Image Tags](../../README.md#image-tags)) and retest before trusting these
+[Image Tags](../development/environment.md#images)) and retest before trusting these
 launch files or documenting their behavior here.
