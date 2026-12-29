@@ -37,7 +37,7 @@ on the panel itself.
 ## Gazebo simulation (not yet verified)
 
 `panel_sim/panel_gazebo.launch.py` (panel alone) and
-`rover_sim/sim_gz_full.launch.py` (rover + arm + panel together) exist in
+`arm_sim/arm_gazebo.launch.py` (arm + panel, `spawn_panel` argument) exist in
 the codebase for physics testing, but neither has been confirmed working
 end-to-end yet: every attempt so far in this environment has hit spawn
 failures caused by an outdated Gazebo install (server reports **Ignition
@@ -50,5 +50,5 @@ gz sim --version
 ```
 
 If it doesn't say Harmonic, pull/rebuild a current image (see
-[Image Tags](../../README.md#image-tags)) and retest before trusting these
+[Image Tags](../development/environment.md#images)) and retest before trusting these
 launch files or documenting their behavior here.

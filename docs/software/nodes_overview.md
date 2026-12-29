@@ -55,10 +55,10 @@ ros2_control controller plugins implementing swerve-drive kinematics and odometr
 - **`ackermann_controller`** *(planned)* — Ackermann steering with fixed rear wheels, only front wheels steer
 - **`dual_ackermann_controller`** *(planned)* — Ackermann steering with symmetric front and rear wheel steering
 
-Loaded as plugins via `controllers.yaml` (one copy in `rover_bringup/config` for real hardware, one in `rover_sim/config` for simulation), spawned by `control.launch.py` — not launched directly.
+Loaded as plugins via `rover_bringup/config/controllers.yaml` (real hardware) or `controllers_sim.yaml` (simulation), spawned by `control.launch.py` — not launched directly.
 
 **Launch files:**
-- `control.launch.py` — shared controller-manager/spawner logic; used by both `rover.launch.py` (real) and `rover_sim/launch/sim_gz.launch.py` (sim), toggled via a `use_sim` argument
+- `control.launch.py` — shared controller-manager/spawner logic, toggled via a `use_sim` argument (sim: no `ros2_control_node`, Gazebo hosts the controller_manager); used by `rover.launch.py`. Spawners run with `--unload-on-kill`, so the stack can restart against a running Gazebo
 
 ---
 
@@ -66,11 +66,12 @@ Loaded as plugins via `controllers.yaml` (one copy in `rover_bringup/config` for
 Main launch and configuration package for the real rover.
 
 **Launch files:**
-- `rover.launch.py` — top-level real-hardware bringup; composes `indomitus_can`'s `can.launch.py`, `rover_description`'s `robot_state_publisher.launch.py`, `rover_controller`'s `control.launch.py`, `rover_drive`'s `twist_mux.launch.py` and `drive_manager.launch.py`, plus includes from `rover_peripherals` and `rover_localization`. No cameras - see `cameras.launch.py`
+- `rover.launch.py` — top-level bringup; `use_sim:=true` runs only the software stack (controllers, EKF, `twist_mux`, `drive_manager`) against a running `indomitus_sim/sim.launch.py`, skipping hardware nodes and `robot_state_publisher`. Otherwise real hardware: composes `indomitus_can`'s `can.launch.py`, `rover_description`'s `robot_state_publisher.launch.py`, `rover_controller`'s `control.launch.py`, `rover_drive`'s `twist_mux.launch.py` and `drive_manager.launch.py`, plus includes from `rover_peripherals` and `rover_localization`. No cameras - see `cameras.launch.py`
 - `cameras.launch.py` — `rover_cameras`' `cameras.launch.py` (`use_cameras`, `cameras`) + `rover_sensors`' `zed2i.launch.py` via `zed2i_mode` (`rgb`/`nav`/`record`/unset — unset skips the ZED). Separate from `rover.launch.py` so cameras restart without stopping drive
 
 **Config:**
 - `controllers.yaml` — ros2_control controller parameters (real hardware)
+- `controllers_sim.yaml` — ros2_control controller parameters (sim; also loaded by `gz_ros2_control`)
 
 **Python module:**
 - `rover_bringup/launch_utils.py` — shared launch-file helpers used across packages; `include_launch` wraps each include in a scoped `GroupAction`, so its arguments don't leak into the caller
@@ -89,7 +90,7 @@ URDF/xacro robot description files and 3D meshes. Sim/real-agnostic — differen
 - `camera.xacro` — camera link/sensor definition
 
 **Launch files:**
-- `launch/robot_state_publisher.launch.py` — shared `robot_state_publisher` launch, parameterized by `xacro_file`, `xacro_args`, and `use_sim_time`; used by both `rover_bringup/rover.launch.py` and `rover_sim/sim_gz.launch.py`
+- `launch/robot_state_publisher.launch.py` — shared `robot_state_publisher` launch, parameterized by `xacro_file`, `xacro_args`, and `use_sim_time`; used by both `rover_bringup/rover.launch.py` and `rover_sim/spawn.launch.py`
 
 **Meshes:** suspension components (`rocker`, `wheel`, `wheel_mount`, `central_axii`), plus arm, navigation, and science subfolders.
 
@@ -154,25 +155,46 @@ State estimation.
 - **`ekf_node`** (from `robot_localization`) — sensor fusion for odometry, config `config/ekf_filter.yaml`
 
 **Launch files:**
-- `launch/ekf.launch.py` — included by both `rover_bringup/rover.launch.py` (real) and `rover_sim/sim_gz.launch.py` (sim), with `use_sim_time` set accordingly
+- `launch/ekf.launch.py` — included by `rover_bringup/rover.launch.py` (real and `use_sim:=true`), with `use_sim_time` set accordingly
 
 ---
 
-## 9. `rover_sim` (C++)
-Gazebo simulation support.
+## 9. `indomitus_sim`
+Gazebo itself and the shared environment: worlds and environment models used by all simulations. Robots are spawned into a running world by their own `*_sim` packages (below). Desktop only — in `indomitus_desktop`, never in `indomitus_robot`, and excluded from rover deploys.
 
 **Launch files:**
-- `launch/sim_gz.launch.py` — top-level sim bringup; spawns Gazebo, includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity, and includes `control.launch.py` (with `use_sim:=true`)
+- `launch/sim.launch.py` — the single entry point: Gazebo + a world + the selected robots. `world:=<name>` (any `worlds/<name>.sdf`), plus `map_year`/`map_resolution` for `mars_yard`; `rover:=true` → `rover_sim/spawn.launch.py` (`rover_sensors:=` forwarded as `sensors:=`, `rover_namespace:=` and the pose `rover_x/y/z/yaw:=` forwarded), `rover:=false` for the world only. Applies the host graphics/`GZ_IP` fixes and fails fast if Git LFS meshes weren't pulled
 
-**World:**
-- `worlds/world_demo.sdf`
+**Worlds:**
+- `worlds/mars_yard.sdf` — Mars yard terrain; its `model://mars_yard` is generated at launch from the chosen map year/resolution
+- `worlds/nav2_test_world.sdf` — flat walled test area for navigation
+
+**Models:**
+- `models/mars_yard_2025` (`low`/`medium`/`high` resolution), `models/mars_yard_2026` — terrain meshes, tracked with Git LFS. `models/` is exported to `GZ_SIM_RESOURCE_PATH` via `package.xml`, so worlds reference them as `model://<name>`
+
+### 9.1 `rover_sim` (C++)
+Rover-specific simulation: spawns the rover into a running Gazebo (started by `indomitus_sim`).
+
+**Launch files:**
+- `launch/spawn.launch.py` — spawns the rover into an already-running Gazebo (no world, no fixed delay): includes `robot_state_publisher.launch.py` (with `use_sim:=true`), bridges Gazebo↔ROS2 topics, spawns the robot entity at `spawn_x/y/z/yaw`; `sensors:=true` simulates the LiDAR scan and ZED2i depth. Hosts the controller_manager (`gz_ros2_control`) and spawns only `diff_bar_effort_controller` (stand-in for the passive diff bar) — run `rover_bringup rover.launch.py use_sim:=true` alongside
 
 **Config:**
-- `config/bridge_gz.yaml` — template for `ros_gz_bridge` topic mappings (rendered per-world/model at launch time)
-- `config/controllers.yaml` — ros2_control controller parameters (sim variant)
+- `config/bridge_gz.yaml` — `ros_gz_bridge` topic mappings (`/clock`, simulated sensors)
 
 **Controllers:**
 - **`rocker_diff_controller`** — simulates passive differential bar suspension behaviour
+
+### 9.2 `arm_sim`
+Standalone arm simulation (not yet on an `indomitus_sim` world — still uses its own `worlds/empty.sdf`).
+
+**Launch files:**
+- `launch/arm_gazebo.launch.py` — arm in Gazebo with its own controllers, MoveIt (`move_group`) and Servo; `camera`, `end_effector` (`jaw`/`other_tool`/`drill_sampling`) and `spawn_panel` (switch panel task board) arguments
+- `launch/arm_gazebo_rviz.launch.py` — the same plus MoveIt RViz
+
+**Config:**
+- `config/ros2_controllers.yaml` — arm controllers for the Gazebo-hosted controller_manager
+- `config/gz_bridge.yaml`, `config/gz_bridge_no_camera.yaml` — `ros_gz_bridge` mappings with/without the wrist camera
+- `config/keyboard_servo_sim.yaml` — keyboard Servo teleop params for sim
 
 ---
 
@@ -197,7 +219,7 @@ Visualization tooling.
 - **`arm_hardware_interface`** — ros2_control hardware plugin for the real arm (`plugins.xml`)
 - **`arm_moveit_config`** — MoveIt2 configuration only: SRDF, kinematics, joint limits, controllers, Servo config; Setup-Assistant-generated launch files (`move_group`, controller spawning, virtual joint TFs, setup assistant, warehouse DB). No `rviz2` dependency and no hand-written bringup/CAN logic — that lives in `arm_bringup` now, kept separate so this package stays safe to regenerate.
 - **`arm_peripherals`** (Python) — `end_effector_can_node`: bridges the end-effector tool's CAN traffic (`can_msgs/Frame` over `ros2_socketcan`) to `end_effector_controller/{command,state}`, same pattern as `rover_peripherals`'s lighting node.
-- **`arm_sim`** — simulation support for the arm (structure only; no launch/config files yet)
+- **`arm_sim`** — standalone arm simulation; see [section 9.2](#92-arm_sim)
 - **`arm_tasks`** (Python) — `teach_poses`, `panel_align_node`, `collision_link_reporter`: pure ROS clients against the `/arm` stack, no direct hardware access. Not in `indomitus_robot`, so not in the Jetson production image — run from a dev/ground-station container instead.
 - **`arm_teleop`** (Python) — `keyboard_servo_node`/`gamepad_servo_node`: direct keyboard/gamepad control, mirrors rover_teleop's split from task nodes.
 - **`arm_viz`** — RViz configs + launch files: bare `rviz.launch.py`, `urdf_preview.launch.py` (pure URDF/TF preview, no ros2_control/CAN), and `moveit_rviz.launch.py` (Motion Planning panel against an already-running `/arm` stack). Not in `indomitus_robot` (desktop only).

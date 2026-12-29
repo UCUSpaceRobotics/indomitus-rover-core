@@ -38,10 +38,6 @@
 - [ROS\_DOMAIN\_ID](#ros_domain_id)
   - [Managing ROS\_DOMAIN\_ID](#managing-ros_domain_id)
 - [Docker](#docker)
-  - [Getting the Docker Image](#getting-the-docker-image)
-  - [Start the Container and Build the Workspace](#start-the-container-and-build-the-workspace)
-  - [Image Tags](#image-tags)
-  - [Aliases](#aliases)
 - [Scripts](#scripts)
   - [Deployment Script](#deployment-script)
   - [Script to Enter Containers](#script-to-enter-containers)
@@ -63,6 +59,7 @@
 ## Documentation
 This file provides all necessary documentation for basic work with the project. For more details, you may refer to the other docs:
 
+- [Development environment](docs/development/environment.md) — Docker images, versions, starting the container
 - [Hardware](docs/hardware/can_bus.md) — CAN bus wiring
 - [Networking](docs/networking/ssh.md) — SSH connection
 - [Software](docs/software/) — launch, nodes, testing, gazebo
@@ -246,91 +243,9 @@ echo $ROS_DOMAIN_ID
 
 ## Docker
 
-### Getting the Docker Image
-
-Before doing anything, you need to prepare your local environment:
-
-1. Navigate to the root of the **indomitus-rover-core** repository.
-
-2. Copy the example Docker Compose file:
-
-   ```bash
-   cp ./docker/docker-compose.dev.example.yaml ./docker-compose.yaml
-   ```
-
-> In most cases, the example Docker Compose file should work for you, but you may still need to modify it to match your machine.
-
-Next, you need the Docker image. You can either pull a pre-built image or build it locally.
-
-**Option A: Pull the image from GitHub**
-
-*This may save significant time.*
-
-For example, pull the image from `develop`:
-
-```bash
-docker pull ghcr.io/ucuspacerobotics/indomitus-rover-core:develop-dev
-```
-
-> **Pro Tip:** The images for the `develop` and `main` branches are built automatically, but you can also build an image for any branch. To do so, open the [GitHub Actions page](https://github.com/UCUSpaceRobotics/indomitus-rover-core/actions/workflows/publish_image.yaml). Press the gray button on the right, select the branch for which you want to build an image, and click **Run workflow**. When the image is built, you can pull it with the command `docker pull ghcr.io/ucuspacerobotics/indomitus-rover-core:<branch-name>-dev` (ensuring any slashes in your branch name are replaced with dashes, like `feature-shared-some-feature-dev`).
-
-**Option B: Build the image locally**
-
-```bash
-docker compose build
-```
-
-
-### Start the Container and Build the Workspace
-
-> **⚠️ Important:** All containers mount your local `src/` directory, which means your code will be used inside the container. Ensure that your `src/` directory contains the code you want to test. You may need to switch to the correct branch or pull the code.
-
-1. Start the container in the background:
-
-   ```bash
-   docker compose up -d
-   ```
-
-   > **⚠️ Important:** By default, this starts the container using the image tag `local-dev` (defined in `docker-compose.yaml`). If you pulled the image from GitHub, it will have a different tag (refer to the [Image Tags](#image-tags) section). To start the container using a different image tag, you need to set the `IMAGE_TAG` environment variable. You can do this either in the `docker-compose.yaml` file or directly in the command:
-   > ```bash
-   > IMAGE_TAG=feature-shared-some-feature-dev docker compose up -d
-   > ```
-   > If you omit this, Docker will either build a new image (if there is no image tagged `local-dev`), or it will start the container using the existing `local-dev` image, which may have different dependencies installed.
-
-2. Enter the running container:
-
-   ```bash
-   docker exec -it rover_dev /bin/bash
-   ```
-
-3. Build the ROS 2 workspace:
-
-   ```bash
-   cd /opt/ws && colcon build --symlink-install && source install/setup.bash
-   ```
-
-### Image Tags
-
-Understanding the tag naming convention will help you easily identify the correct Docker image for your hardware and environment.
-
-The `Dockerfile` is split into two primary targets: **`dev`** and **`prod`**. The `prod` target strips out heavy dependencies used for simulations and visualizations (e.g., Gazebo, RViz) to keep the image lightweight for the rover.
-
-Images built locally or by GitHub workflows will use the following tags:
-
-* **`local-prod`**: Production image built locally.
-* **`develop-dev`** (or `main-dev`): Development image built continuously by GitHub workflows.
-  * *Architecture:* **AMD64**
-  * *Use Case:* Can be used on standard Intel/AMD laptops for development and simulation. Cannot run on the Jetson.
-* **`develop-prod`** (or `main-prod`): Production image built continuously by GitHub workflows.
-  * *Architecture:* **ARM64**
-  * *Use Case:* Designed strictly for deployment on the NVIDIA Jetson. Cannot run natively on standard Intel/AMD laptops.
-* **`<branch-name>-dev`** and **`<branch-name>-prod`**: Images built by GitHub workflows when you manually trigger **Publish Production and Development Images** for your branch (slashes in the branch name are replaced with dashes).
-* **`latest-prod`**: Production image built on merge to the main branch.
-
-
-### Aliases
-
-For convenience, the container includes built-in aliases for common ROS 2 commands. You can find the complete list in [aliases.md](./docs/software/aliases.md).
+- Images, versions, starting the container, building the workspace: [Development environment](docs/development/environment.md)
+- Docker installation, GPU, troubleshooting: [docker/README.md](docker/README.md)
+- Aliases available in the container: [aliases.md](docs/software/aliases.md)
 
 
 ---
