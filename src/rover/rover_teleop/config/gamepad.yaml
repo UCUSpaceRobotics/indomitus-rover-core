@@ -54,6 +54,7 @@
     # same things from its switches without the two drifting apart.
     motor_toggle_button: 6   # Options button
     compact_mode_button: 1
+    ackermann_mode_button: -1   # off on the gamepad, keyboard: see keyboard.yaml
 
     active_toggle_button: 2
     active_default: true

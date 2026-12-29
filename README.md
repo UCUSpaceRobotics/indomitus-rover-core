@@ -131,6 +131,23 @@ Follow these steps to power on and operate the rover using a laptop:
 8.  **Control the rover:** You are now ready to drive the rover using the joystick.
 
 
+### Ackermann Mode
+
+In Ackermann mode the front wheels steer and the rear wheels stay straight, like on a car. It is off at start.
+
+Toggle it with the **`k`** key of the keyboard teleop (run it in the laptop's container, the terminal must have focus):
+```bash
+ros2 run rover_teleop keyboard_teleop_node
+```
+
+Or call the service directly (`false` turns it off):
+```bash
+ros2 service call /rover/swerve_controller/set_ackermann_mode std_srvs/srv/SetBool "{data: true}"
+```
+
+> **Note:** Strafing is ignored in this mode. Toggle it while standing still or driving forward/back, not while strafing: the wheels would stop at once.
+
+
 ### Turning Off the Rover
 
 > **Warning:** Before cutting power, it is highly recommended to shut down the Jetson first by SSHing into it and running `sudo poweroff`. Wait about a minute, until the Jetson's fan and LED turn off, before cutting power. Cutting power without doing this can corrupt the Jetson's file system.

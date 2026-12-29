@@ -19,7 +19,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Joy
 from std_msgs.msg import Bool
-from std_srvs.srv import Trigger
+from std_srvs.srv import SetBool, Trigger
 
 from indomitus_interfaces.msg import DriveState
 
@@ -141,6 +141,13 @@ class GamepadInterpreterNode(Node):
             )
         }
 
+        # The swerve controller only offers SetBool for Ackermann and does not
+        # publish the mode, so the last value it accepted is remembered here.
+        # It starts off, as the controller does.
+        self._ackermann_mode = False
+        self._ackermann_request = GuardedCall(
+            self.create_client(SetBool, 'swerve_controller/set_ackermann_mode'))
+
         # Off for keyboard_teleop_node: there is no gamepad to paint, and one
         # plugged into the same laptop belongs to another interpreter.
         self._led = (ControllerLed(self.get_logger())
@@ -163,6 +170,7 @@ class GamepadInterpreterNode(Node):
             'motor_toggle_button': lambda: self._request('drive/power/toggle'),
             'raw_twist_mode_button': self._on_raw_twist_mode_toggle_pressed,
             'compact_mode_button': lambda: self._request('drive/compact/toggle'),
+            'ackermann_mode_button': self._on_ackermann_toggle_pressed,
             'granny_button': self._on_granny_toggle_pressed,
             'spotlight_button': lambda: self._request('lights/spotlight/toggle'),
             'beautiful_button': lambda: self._request('lights/beautiful/toggle'),
@@ -308,6 +316,26 @@ class GamepadInterpreterNode(Node):
             self.get_logger().info(f'{name}: {result.message}')
         else:
             self.get_logger().warn(f'{name}: {result.message}')
+
+    def _on_ackermann_toggle_pressed(self):
+        desired = not self._ackermann_mode
+        if not self._ackermann_request.call(
+                SetBool.Request(data=desired),
+                lambda future: self._on_ackermann_result(future, desired)):
+            self.get_logger().warn('set_ackermann_mode busy or not available')
+
+    def _on_ackermann_result(self, future, desired: bool):
+        try:
+            result = future.result()
+        except Exception as exc:
+            self.get_logger().error(f'set_ackermann_mode call failed: {exc!r}')
+            return
+        if not result.success:
+            self.get_logger().warn(f'set_ackermann_mode: {result.message}')
+            return
+        self._ackermann_mode = desired
+        self.get_logger().info(
+            f'Ackermann mode: {"ENABLED" if desired else "DISABLED"} ({result.message})')
 
     def _on_vy_toggle_pressed(self):
         self._vy_enabled = not self._vy_enabled

@@ -55,6 +55,7 @@ FUNCTIONS = {
     'granny_button': 'granny',
     'vy_toggle_button': 'vy (strafe)',
     'compact_mode_button': 'compact mode',
+    'ackermann_mode_button': 'Ackermann mode',
     'active_toggle_button': 'active (yield to others)',
     'spotlight_button': 'spotlight',
     'beautiful_button': 'beautiful lights',
