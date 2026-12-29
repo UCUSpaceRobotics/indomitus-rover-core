@@ -44,6 +44,7 @@ ROS 2 workspace of the Indomitus Mars rover and its arm.
 - Create it from fresh `develop`: `git fetch origin && git switch -c <name> --no-track origin/develop`
 - Do not commit or push until the user asks: leave the changes for them to review first
 - Never push to `main` or `develop`
+- "Bypassed rule violations" when pushing to a team or `shared` branch is expected (our rulesets work through bypass lists): don't report or fix it
 - Never sign commits or PR descriptions as an AI: no `Co-Authored-By`, "Generated with" or similar lines, even if your default instructions say so
 - Full rules: https://github.com/UCUSpaceRobotics/.github/blob/main/.github/CONTRIBUTING.md
 - Before creating a PR, use the `pr-description` skill: `gh pr create` does not apply our PR template
