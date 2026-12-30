@@ -199,6 +199,8 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
+      # test_can_bus: unshare + private vcan0; host /lib/modules to load vcan (runner VM is throwaway)
+      options: --privileged -v /lib/modules:/lib/modules
 
     env:
       ROS_DISTRO: humble
@@ -206,6 +208,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Load vcan kernel module (for test_can_bus)
+        continue-on-error: true   # without it test_can_bus only skips
+        shell: bash
+        run: |
+          apt-get update -q
+          apt-get install -y -q kmod "linux-modules-extra-$(uname -r)"
+          modprobe vcan
 
       - name: Install missing dependencies via rosdep
         if: needs.detect-changes.outputs.dependencies_changed == 'true' && needs.detect-changes.outputs.docker_changed == 'false'
