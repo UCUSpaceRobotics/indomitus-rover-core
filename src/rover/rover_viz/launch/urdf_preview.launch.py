@@ -75,6 +75,9 @@ def generate_launch_description():
         # Outside the group: rviz.launch.py pushes the namespace itself.
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(rviz_launch),
-            launch_arguments={'rover_namespace': rover_namespace}.items(),
+            launch_arguments={
+                'rover_namespace': rover_namespace,
+                'use_sim_time': 'false',
+            }.items(),
         ),
     ])
