@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-chassis_driver test — standalone TUI, NO ROS2 required.
+Chassis motor test — standalone TUI, NO ROS2 required.
 
 Talks directly to the CAN bus via python-can / SocketCAN.
 
@@ -64,8 +64,8 @@ except ImportError as e:
 CAN_CHANNEL = "can0"
 CAN_BITRATE = 500_000             # must match what's actually configured on the bus
 
-STEER_IDS = [11, 13, 15, 17]      # Steadywin, [FL, FR, RL, RR]
-DRIVE_IDS = [10, 12, 14, 16]      # Damiao,    [FL, FR, RL, RR]
+STEER_IDS = [11, 13, 17, 15]      # Steadywin, [FL, FR, RL, RR] — must match rover.ros2_control.xacro
+DRIVE_IDS = [10, 12, 16, 14]      # Damiao,    [FL, FR, RL, RR] — must match rover.ros2_control.xacro
 
 MAX_ACCEL = 1.0          # rad/s^2, applied when |target| > |current| (speeding up)
 MAX_DECEL = 2.0          # rad/s^2, applied when |target| < |current| (slowing down)

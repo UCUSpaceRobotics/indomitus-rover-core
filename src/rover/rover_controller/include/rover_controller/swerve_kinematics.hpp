@@ -141,25 +141,6 @@ public:
         return {angles, speeds};
     }
 
-    /**
-     * Pure rotate-in-place IK — ignores vx/vy, sets up symmetric diamond pattern.
-     *
-     * @param wz               Chassis yaw rate [rad/s]
-     * @param current_angles   Current physical steering joint angles [rad]
-     * @return                 Target angles [rad] and wheel speeds [rad/s]
-     */
-    IKResult ik_rotate(double wz, const WheelData & current_angles) const
-    {
-        auto [angles, speeds] = ik_general(0.0, 0.0, wz, current_angles);
-        angles = apply_compact_offset(angles);
-
-        if (compact_mode_) {
-        for (auto & s : speeds.data) { s = -s; }
-        }
-
-        return {angles, speeds};
-    }
-
 private:
     // ── Core affine velocity mapping ───────────────────────────────────────────
 

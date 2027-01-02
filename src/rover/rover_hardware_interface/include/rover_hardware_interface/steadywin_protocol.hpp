@@ -137,14 +137,6 @@ inline can_msgs::msg::Frame buildAbsAngleQueryFrame(uint8_t esc_id) {
     return f;
 }
 
-// MIT real-time query (0xF1) — motor responds at 0x100|esc_id with mechanical position in bytes [1-2]
-inline can_msgs::msg::Frame buildRealtimeQueryFrame(uint8_t esc_id) {
-    can_msgs::msg::Frame f;
-    f.id = 0x100u | esc_id; f.dlc = 1; f.data.fill(0);
-    f.data[0] = 0xF1;
-    return f;
-}
-
 // Parse 0xAE status response (DLC=8, data[0]=0xAE)
 // Payload: voltage(2u 0.01V LE), current(2u 0.01A LE), temp(1u °C), mode(1u), fault(1u)
 inline bool parseStatusResponse(
@@ -185,15 +177,6 @@ inline bool parseRealtimeResponse(
     out.pos_rad   = static_cast<float>(counts) * TWO_PI / COUNTS_PER_REV;
     out.pos_valid = true;
     return true;
-}
-
-// Dispatch any frame from a steer motor's address
-inline void parseResponse(
-    const std::array<uint8_t, 8>& data, uint8_t dlc, MotorState& out)
-{
-    parseStatusResponse(data, dlc, out);
-    parsePositionResponse(data, dlc, out);
-    parseRealtimeResponse(data, dlc, out);
 }
 
 } // namespace steadywin_protocol
