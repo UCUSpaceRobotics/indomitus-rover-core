@@ -16,6 +16,7 @@
       granny_button: "g"
       vy_toggle_button: "v"
       compact_mode_button: "p"
+      ackermann_mode_button: "k"
       active_toggle_button: "o"
       spotlight_button: "f"
       beautiful_button: "b"

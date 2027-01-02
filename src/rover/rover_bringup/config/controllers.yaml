@@ -95,6 +95,10 @@
     # is now a measured standstill held for standstill_hold_s.
     idle_home_delay: 0.0
 
+    # Ackermann mode (toggled by ~/set_ackermann_mode, off at start): this axle
+    # steers, the other one is held straight. "front" or "rear".
+    ackermann_steering_axle: "front"
+
     # Geometry
     wheelbase:     0.797   # meters, front-to-rear axle distance
     track_width:   0.644   # meters, left-to-right wheel distance

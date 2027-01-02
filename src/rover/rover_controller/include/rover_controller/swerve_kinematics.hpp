@@ -111,6 +111,35 @@ public:
 
     WheelData offset_angles() const { return offset_angles_; }
 
+    // ── Ackermann mode ─────────────────────────────────────────────────────────
+
+    /**
+     * Lateral chassis velocity that turns a (vx, wz) command into Ackermann
+     * steering: the wheels of the fixed axle point straight ahead (0°) and only
+     * the steering axle turns.
+     *
+     * Each wheel moves at v + ω × r. Its lateral part is vy + wz·x, where x is
+     * the wheel's position along the rover (+L front, −L rear). Zeroing that on
+     * the fixed axle puts the instantaneous centre of rotation on that axle's
+     * line, which is exactly what Ackermann geometry is:
+     *
+     *   front steers (rear fixed, x = −L):  vy = +wz·L
+     *   rear  steers (front fixed, x = +L): vy = −wz·L
+     *
+     * The steering wheels then get tan(δ) = wheelbase / (R ∓ track/2) with
+     * R = vx / wz — the textbook Ackermann angles, no special formula needed.
+     * The chassis centre (base_link) drifts sideways by this vy; vx and wz are
+     * kept exactly as commanded.
+     *
+     * @param wz              Chassis yaw rate [rad/s]
+     * @param front_steering  true: front axle steers, rear fixed; false: the reverse
+     * @return                vy [m/s] to feed into ik_full() together with vx, wz
+     */
+    double ackermann_vy(double wz, bool front_steering) const
+    {
+        return (front_steering ? +1.0 : -1.0) * wz * half_wheelbase_;
+    }
+
     // ── Public IK entry points ─────────────────────────────────────────────────
 
     /**
