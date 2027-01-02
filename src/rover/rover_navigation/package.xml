@@ -18,6 +18,7 @@
   <!-- Runtime: Launch tools -->
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ros2launch</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
 
   <!-- Runtime: Nav2 servers & costmaps -->
   <exec_depend>nav2_lifecycle_manager</exec_depend>

@@ -202,7 +202,8 @@ Standalone arm simulation (not yet on an `indomitus_sim` world — still uses it
 Visualization tooling.
 
 **Launch files:**
-- `launch/rviz.launch.py` — RViz visualization
+- `launch/rviz.launch.py` — only RViz, next to a running rover or sim; `use_sim_time:=true` with the simulator
+- `launch/urdf_preview.launch.py` — model preview without a running rover or sim: robot_state_publisher, joint state publisher and RViz
 - `launch/power_monitor_viz.launch.py` — PlotJuggler for live power monitoring under `rover_namespace` (default `$ROVER_NAMESPACE`/`rover`), loading `plotjuggler/power_monitor.xml`
 
 **Config:**
